@@ -1,4 +1,5 @@
 import {schoolWeek} from "./lib/neis-dates.mjs";
+import {enrichSchoolMealPhotos} from "./lib/school-meal-photos.mjs";
 /**
  * HANBOM DATA / NEIS official open data proxy.
  *
@@ -310,6 +311,7 @@ async function todayOverview(args,env,ctx){
   else failed.push({kind,code:result.reason instanceof NeisError?result.reason.code:"NEIS_DATA_UNAVAILABLE"});
  }
  if(Object.keys(sections).length===0)throw new NeisError("NEIS_ALL_SOURCES_UNAVAILABLE");
+ if(sections.meals)sections.meals=await enrichSchoolMealPhotos(sections.meals,{ctx});
  return{kind:"today",date:day,school:NEIS_SCHOOL.name,meal_range:mealRange,sections,
   partial:failed.length>0,failed_sources:failed,source:"나이스 교육정보 개방 포털",
   updated_at:new Date().toISOString()};
@@ -331,7 +333,8 @@ export async function queryNeis(kind,rawArgs,env,ctx){
  const args=validate(kind,rawArgs);
  if(kind==="status"||kind==="meta")return neisMeta(env);
  if(kind==="today")return todayOverview(args,env,ctx);
- return limitOutput(await fetchDataset(kind,args,env,ctx),args,kind);
+ const data=limitOutput(await fetchDataset(kind,args,env,ctx),args,kind);
+ return kind==="meals"?enrichSchoolMealPhotos(data,{ctx}):data;
 }
 function httpArguments(url){
  const args={};

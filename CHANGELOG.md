@@ -3,6 +3,12 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Official Hanbom meal photos
+
+- Enrich NEIS meals with official school photos matched by date and meal type, excluding placeholder icons.
+- Allow only the observed Hanbom school meal image path; keep text available if source or image loading fails.
+- Current-week integration first; historical photo navigation is being verified separately.
+
 ## 2026-12-03 · Hanbom-only weekly meal queries
 
 - Pin NEIS school identity to Hanbom High School; the summary requests the entire school week and keeps calendar/timetable on the selected day.

@@ -20,7 +20,7 @@ export function MealPoster({card}){
  return <article className="meal-poster" data-palette={card.palette} data-photo={loaded?"loaded":imageState==="error"?"error":card.photo?"pending":"none"} data-reveal={reveal} aria-label={[card.full,card.mealType,card.title].filter(Boolean).join(" · ")}
   onPointerLeave={()=>setHovered(false)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}
   onKeyDown={e=>{if(e.key==="Escape"&&loaded&&reveal){e.stopPropagation();if(e.target.closest(".meal-poster-menu"))e.currentTarget.querySelector("button.meal-poster-footer")?.focus();close();}}}>
-  {card.photo&&imageState!=="error"&&<img className="meal-poster-photo" src={card.photo} alt="" draggable={false} loading="lazy" decoding="async" onLoad={()=>setImageState("loaded")} onError={()=>{setImageState("error");close();}}/>}
+  {card.photo&&imageState!=="error"&&<img className="meal-poster-photo" src={card.photo} alt="" referrerPolicy="no-referrer" draggable={false} loading="lazy" decoding="async" onLoad={()=>setImageState("loaded")} onError={()=>{setImageState("error");close();}}/>}
   <div className="meal-poster-shade" aria-hidden="true"/>
   <div className="meal-poster-menu" id={menuId} aria-hidden={!reveal} inert={!reveal} tabIndex={reveal&&dishes.length>0?0:undefined}>
    <ul>{dishes.map((dish,index)=><li key={index}><HoverText>{dish}</HoverText></li>)}</ul>

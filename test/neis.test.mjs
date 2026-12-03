@@ -19,7 +19,9 @@ const fixture=(dataset,rows=datasets[dataset])=>({[dataset]:[
 async function fakeFetch(work,override=null){
  const original=globalThis.fetch,requests=[];
  globalThis.fetch=async value=>{
-  const u=new URL(String(value));requests.push(u);
+  const u=new URL(String(value));
+  if(u.origin==="https://hanbom-h.goesw.kr")return new Response("<html></html>",{headers:{"content-type":"text/html"}});
+  requests.push(u);
   assert.equal(u.origin,"https://open.neis.go.kr");
   assert.equal(u.searchParams.get("KEY"),fakeCredential);
   assert.equal(u.searchParams.get("ATPT_OFCDC_SC_CODE"),"J10");
