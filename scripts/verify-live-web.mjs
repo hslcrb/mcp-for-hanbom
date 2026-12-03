@@ -1,5 +1,7 @@
 // No API credentials or upstream payloads are written to the logs.
 import assert from "node:assert/strict";
+import {schoolWeek,shiftDate} from "../lib/neis-dates.mjs";
+import {probeSchoolMeals} from "./probe-school-meals.mjs";
 import {FONT_STYLESHEET_URL} from "../ui/typography.mjs";
 const hosts=["https://data.hanbom.rhee.life","https://mcp.hanbom.rhee.life"];
 const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -40,9 +42,17 @@ for(const base of hosts){
  await check(base,"NEIS Secret",async()=>assert.equal((await json(base,"/api/neis/status")).key_configured,true));
  await check(base,"University Secret",async()=>assert.equal((await json(base,"/api/university/status")).key_configured,true));
  await check(base,"NEIS meals",async()=>{const d=await json(base,"/api/neis/meals?date="+date);assert.ok(Array.isArray(d.items));return "count="+d.items.length;});
+ await check(base,"NEIS current week and previous week",async()=>{
+  const week=schoolWeek(date),prev=schoolWeek(shiftDate(date,-7));
+  const [now,past,summary]=await Promise.all([json(base,"/api/neis/meals?from="+week.from+"&to="+week.to+"&limit=100"),json(base,"/api/neis/meals?from="+prev.from+"&to="+prev.to+"&limit=100"),json(base,"/api/neis/today?date="+date+"&mealRange=week")]);
+  for(const [d,range] of [[now,week],[past,prev]]){assert.equal(d.school_code,"7531327");assert.ok(Array.isArray(d.items));assert.ok(d.items.every(x=>x.date>=range.from&&x.date<=range.to));assert.equal(d.has_more,false);}
+  assert.deepEqual(summary.meal_range,week);assert.ok(Array.isArray(summary.sections.meals.items));
+  return JSON.stringify({current:now.items.map(x=>x.date),previous:past.items.map(x=>x.date),summary:summary.sections.meals.count});
+ });
  await check(base,"RSS notice",async()=>{const d=await json(base,"/api/feed?category=notice&limit=1");assert.ok(Array.isArray(d.items));return "count="+d.items.length;});
  await check(base,"MCP initialize",async()=>{const d=await rpc(base,"initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"hanbom-postdeploy",version:"1"}});assert.equal(d.serverInfo.name,"hanbom-rss-mcp");});
  await check(base,"MCP tools/list",async()=>{const d=await rpc(base,"tools/list",{});assert.equal(d.tools.length,78);assert.equal(new Set(d.tools.map(t=>t.name)).size,78);});
 }
-console.log("LIVE_SUMMARY "+JSON.stringify({checks:hosts.length*(routes.length+8),failures}));
+console.log("LIVE_SUMMARY "+JSON.stringify({checks:hosts.length*(routes.length+9),failures}));
+await probeSchoolMeals();
 if(failures)process.exitCode=1;

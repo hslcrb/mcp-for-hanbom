@@ -3,6 +3,12 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Hanbom-only weekly meal queries
+
+- Pin NEIS school identity to Hanbom High School; the summary requests the entire school week and keeps calendar/timetable on the selected day.
+- Add previous/next/current week navigation and preserve explicit day/month queries.
+- See [weekly meal and school photo integration log](docs/NEIS_WEEKLY_SCHOOL_PHOTOS_2026-12-03.md).
+
 ## 2026-12-03 · Centered composable meal carousel and variable-font motion
 
 - Split the generic centered carousel, independent meal poster, and NEIS data binding into separate components.

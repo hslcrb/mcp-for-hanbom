@@ -55,3 +55,9 @@ button.meal-poster-footer{cursor:pointer;appearance:none;}
 @media(max-width:600px){.meal-carousel{--carousel-gap:12px;width:calc(100vw - 24px);max-width:calc(100vw - 24px);}.meal-poster{flex-basis:clamp(220px,65vw,260px);}.meal-poster-title{font-size:30px;}.meal-poster-date{font-size:28px;}.meal-poster-menu ul{font-size:21px;}}
 @media(prefers-reduced-motion:reduce){.meal-poster,.meal-poster-photo,.meal-poster-shade,.meal-poster-menu,.meal-poster-footer,.meal-poster-text-value,.meal-poster-date,.meal-poster-day{transition:none!important;transform:none!important;}.centered-carousel{scroll-behavior:auto;}}
 .rss-status{text-align:center;font-size:13px;opacity:.7}
+
+.neis-week-nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:0 0 18px;text-align:center;font-size:14px;font-weight:550;font-variant-numeric:tabular-nums;}
+.neis-week-nav button{appearance:none;border:1px solid var(--border);border-radius:999px;padding:8px 14px;background:var(--pill-surface);color:var(--ink);cursor:pointer;font-size:13px;font-weight:550;transition:background 120ms ease,transform 120ms ease;}
+.neis-week-nav button:active{transform:scale(.97)}
+.neis-week-nav button:focus-visible{outline:2px solid var(--focus-color);outline-offset:3px;}
+@media(prefers-reduced-motion:reduce){.neis-week-nav button{transition:none;transform:none}}

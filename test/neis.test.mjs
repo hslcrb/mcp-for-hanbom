@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.mjs";
+import {schoolWeek} from "../lib/neis-dates.mjs";
 import {NEIS_SCHOOL,NEIS_TOOLS,NEIS_API_PATHS,NEIS_DEPARTMENTS,schoolConfig} from "../neis.mjs";
 
 const base="https://data.hanbom.rhee.life";
@@ -228,4 +229,33 @@ test("runtime school code bindings preserve official NEIS identifiers",()=>{
  assert.deepEqual([cfg.educationOffice,cfg.schoolCode,cfg.unifiedSchoolCode],["J10","7531327","J107531327"]);
  const bad=schoolConfig({NEIS_EDUCATION_OFFICE_CODE:"bad",NEIS_SCHOOL_CODE:"not-a-code",NEIS_UNIFIED_SCHOOL_CODE:"wrong"});
  assert.deepEqual([bad.educationOffice,bad.schoolCode,bad.unifiedSchoolCode],["J10","7531327","J107531327"]);
+});
+
+test("school identity cannot be overridden by even syntactically valid environment codes",async()=>{
+ const other={...env,NEIS_EDUCATION_OFFICE_CODE:"B10",NEIS_SCHOOL_CODE:"1234567",NEIS_UNIFIED_SCHOOL_CODE:"B101234567"};
+ assert.deepEqual(schoolConfig(other),schoolConfig(env));
+ await fakeFetch(async requests=>{
+  assert.equal((await get("/api/neis/meals?date=2026-12-03",other)).status,200);
+  assert.equal((await get("/api/neis/timetable?date=2026-12-03&grade=3",other)).status,200);
+  assert.equal(requests.length,2);
+ });
+ assert.equal((await get("/api/neis/meals?schoolCode=1234567")).status,400);
+});
+test("school week is Sunday through Saturday across months and years",()=>{
+ assert.deepEqual(schoolWeek("2026-12-03"),{from:"2026-11-29",to:"2026-12-05"});
+ assert.deepEqual(schoolWeek("2026-01-01"),{from:"2025-12-28",to:"2026-01-03"});
+ assert.deepEqual(schoolWeek("2026-12-05"),schoolWeek("2026-11-29"));
+});
+test("weekly summary fetches all requested meal dates while calendar and timetable remain daily",async()=>{
+ const rows=Array.from({length:5},(_,i)=>({...meal,MLSV_YMD:i===0?"20261130":"2026120"+i}));
+ await fakeFetch(async requests=>{
+  const r=await get("/api/neis/today?date=2026-12-03&mealRange=week&grade=3&className=1");
+  assert.equal(r.status,200);assert.deepEqual(r.data.meal_range,{from:"2026-11-29",to:"2026-12-05"});
+  assert.equal(r.data.sections.meals.count,5);
+  const meals=requests.find(u=>u.pathname.endsWith("mealServiceDietInfo"));
+  assert.equal(meals.searchParams.get("MLSV_FROM_YMD"),"20261129");assert.equal(meals.searchParams.get("MLSV_TO_YMD"),"20261205");
+  assert.equal(requests.find(u=>u.pathname.endsWith("hisTimetable")).searchParams.get("TI_FROM_YMD"),"20261203");
+  assert.equal(requests.find(u=>u.pathname.endsWith("SchoolSchedule")).searchParams.get("AA_TO_YMD"),"20261203");
+ },dataset=>fixture(dataset,dataset==="mealServiceDietInfo"?rows:datasets[dataset]));
+ assert.equal((await get("/api/neis/today?mealRange=year")).status,400);
 });

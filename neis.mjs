@@ -1,3 +1,4 @@
+import {schoolWeek} from "./lib/neis-dates.mjs";
 /**
  * HANBOM DATA / NEIS official open data proxy.
  *
@@ -18,15 +19,9 @@ export const NEIS_SCHOOL=Object.freeze({
  provider:"교육부 · 나이스 교육정보 개방 포털"
 });
 
-// School identifiers are public configuration. Secret API credentials remain separate.
-// Read the runtime Worker bindings so deployment environments can select their school.
-export function schoolConfig(env){
- const educationOffice=/^[A-Z][0-9]{2}$/.test(env?.NEIS_EDUCATION_OFFICE_CODE||"")?env.NEIS_EDUCATION_OFFICE_CODE:NEIS_SCHOOL.educationOffice;
- const schoolCode=/^[0-9]{7,10}$/.test(env?.NEIS_SCHOOL_CODE||"")?env.NEIS_SCHOOL_CODE:NEIS_SCHOOL.schoolCode;
- const unified=educationOffice+schoolCode;
- const configuredUnified=String(env?.NEIS_UNIFIED_SCHOOL_CODE||"");
- return {name:NEIS_SCHOOL.name,educationOffice,schoolCode,
-  unifiedSchoolCode:configuredUnified===unified?configuredUnified:unified};
+// This public service is exclusively for Hanbom High School; runtime bindings cannot select a different school.
+export function schoolConfig(){
+ return {name:NEIS_SCHOOL.name,educationOffice:NEIS_SCHOOL.educationOffice,schoolCode:NEIS_SCHOOL.schoolCode,unifiedSchoolCode:NEIS_SCHOOL.educationOffice+NEIS_SCHOOL.schoolCode};
 }
 
 export const NEIS_DEPARTMENTS=Object.freeze([
@@ -93,8 +88,9 @@ const iso=compact=>isoFromCompact(String(compact||""))||null;
 function rangeFor(kind,args){
  const today=currentKst();
  if(args.date!==undefined&&(args.from!==undefined||args.to!==undefined))invalid();
- const fallbackFrom=kind==="calendar"?today.slice(0,8)+"01":today;
- let fallbackTo=kind==="meals"?plusDays(today,6):today;
+ const week=schoolWeek(today);
+ const fallbackFrom=kind==="calendar"?today.slice(0,8)+"01":kind==="meals"?week.from:today;
+ let fallbackTo=kind==="meals"?week.to:today;
  if(kind==="calendar")fallbackTo=new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7)),0)).toISOString().slice(0,10);
  const one=args.date!==undefined?dateArg(args.date):null;
  const from=one||dateArg(args.from,fallbackFrom);
@@ -110,7 +106,7 @@ function validate(kind,input){
   school:[],
   status:[],
   meta:[],
-  today:["date","grade","className"],
+  today:["date","grade","className","mealRange"],
   meals:["date","from","to","mealType","limit"],
   calendar:["date","from","to","grade","limit"],
   timetable:["date","from","to","grade","className","department","semester","year","limit"]
@@ -120,7 +116,9 @@ function validate(kind,input){
  for(const [name,value] of Object.entries(input)){
   if(value===undefined||value===null||value==="")continue;
   if(["date","from","to"].includes(name))args[name]=dateArg(value);
-  else if(name==="grade"){
+  else if(name==="mealRange"){
+   if(value!=="day"&&value!=="week")invalid();args.mealRange=value;
+  }else if(name==="grade"){
    if(!/^[123]$/.test(String(value)))invalid();
    args.grade=Number(value);
   }else if(name==="className"){
@@ -296,8 +294,9 @@ function limitOutput(data,args,kind){
 }
 async function todayOverview(args,env,ctx){
  const day=dateArg(args.date,currentKst());
+ const mealRange=args.mealRange==="week"?schoolWeek(day):{from:day,to:day};
  const list=[
-  ["meals",fetchDataset("meals",{from:day,to:day},env,ctx)],
+  ["meals",fetchDataset("meals",mealRange,env,ctx)],
   ["calendar",fetchDataset("calendar",{from:day,to:day},env,ctx)]
  ];
  if(args.grade)list.push(["timetable",fetchDataset("timetable",{
@@ -311,7 +310,7 @@ async function todayOverview(args,env,ctx){
   else failed.push({kind,code:result.reason instanceof NeisError?result.reason.code:"NEIS_DATA_UNAVAILABLE"});
  }
  if(Object.keys(sections).length===0)throw new NeisError("NEIS_ALL_SOURCES_UNAVAILABLE");
- return{kind:"today",date:day,school:NEIS_SCHOOL.name,sections,
+ return{kind:"today",date:day,school:NEIS_SCHOOL.name,meal_range:mealRange,sections,
   partial:failed.length>0,failed_sources:failed,source:"나이스 교육정보 개방 포털",
   updated_at:new Date().toISOString()};
 }
@@ -358,10 +357,10 @@ const DEPARTMENT={type:"string",enum:NEIS_DEPARTMENTS};
 const rangeProps={date:DATE,from:DATE,to:DATE,limit:LIMIT};
 export const NEIS_TOOLS=Object.freeze([
  {name:"get_neis_school_info",description:"한봄고등학교의 나이스 공식 학교 기본정보를 조회합니다.",inputSchema:{type:"object",properties:{},additionalProperties:false}},
- {name:"get_neis_meals",description:"한봄고 나이스 급식·식단·알레르기·영양·원산지 정보 조회. date 또는 from/to.",inputSchema:{type:"object",properties:{...rangeProps,mealType:{type:"string",enum:["1","2","3"]}},additionalProperties:false}},
+ {name:"get_neis_meals",description:"한봄고 나이스 급식·식단·알레르기·영양·원산지 정보 조회. date 또는 from/to, 생략하면 이번 주 일~토.",inputSchema:{type:"object",properties:{...rangeProps,mealType:{type:"string",enum:["1","2","3"]}},additionalProperties:false}},
  {name:"get_neis_school_events",description:"한봄고 나이스 학사일정, 행사명과 학년별 행사 정보를 조회합니다.",inputSchema:{type:"object",properties:{...rangeProps,grade:GRADE},additionalProperties:false}},
  {name:"get_neis_high_school_timetable",description:"한봄고 고등학교 시간표를 날짜·학과·학년·학급·교시별로 조회합니다.",inputSchema:{type:"object",properties:{...rangeProps,grade:GRADE,className:CLASS,department:DEPARTMENT,semester:{type:"integer",minimum:1,maximum:2},year:{type:"integer",minimum:2025,maximum:2035}},additionalProperties:false}},
- {name:"get_neis_daily_briefing",description:"오늘(또는 지정일) 한봄고 급식과 학사일정, 선택적으로 해당 학급 시간표를 통합 조회합니다.",inputSchema:{type:"object",properties:{date:DATE,grade:GRADE,className:CLASS},additionalProperties:false}},
+ {name:"get_neis_daily_briefing",description:"오늘(또는 지정일) 한봄고 급식과 학사일정, 선택적으로 해당 학급 시간표를 통합 조회합니다. mealRange=week로 주간 급식 포함.",inputSchema:{type:"object",properties:{date:DATE,grade:GRADE,className:CLASS,mealRange:{type:"string",enum:["day","week"]}},additionalProperties:false}},
  {name:"get_neis_connection_status",description:"나이스 데이터셋·한봄고 코드 및 Worker Secret 설정 여부만 안전하게 확인합니다. 인증키 값은 반환하지 않습니다.",inputSchema:{type:"object",properties:{},additionalProperties:false}}
 ]);
 const TOOL_KINDS=Object.freeze({
