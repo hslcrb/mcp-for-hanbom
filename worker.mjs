@@ -1,3 +1,4 @@
+import {readPublicData,withCacheInfo,browserCacheControl} from "./lib/public-data-cache.mjs";
 
 import {BOARD_CATALOG,MENU_CATALOG,LEGACY_IDS} from "./catalog.mjs";
 import {PillNavigation,PillButton} from "./ui/pill-components.mjs";
@@ -29,7 +30,7 @@ export const SHARD_SIZE=28;
 export const SHARD_COUNT=Math.ceil(BOARD_CATALOG.length/SHARD_SIZE);
 const VERSIONS=["2025-03-26","2025-06-18","2025-11-25"];
 const HEADERS={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","access-control-allow-origin":"*","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type,accept,mcp-protocol-version"};
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:HEADERS});
+const json=(data,status=200,cacheControl="no-store")=>new Response(JSON.stringify(data),{status,headers:{...HEADERS,"cache-control":cacheControl}});
 const decode=s=>String(s||"").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&#x([0-9a-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'");
 const plain=s=>decode(s).replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
 function tag(s,name){const m=s.match(new RegExp("<(?:[\\w-]+:)?"+name+"(?:\\s[^>]*)?>([\\s\\S]*?)<\\/(?:[\\w-]+:)?"+name+"\\s*>","i"));return m?plain(m[1]):"";}
@@ -52,18 +53,19 @@ export function parseFeed(xml,category="notice"){
  return{category,source:feed.source,source_url:feed.url,feed_title:tag(xml,"title"),fetched_at:new Date().toISOString(),count:items.length,items};
 }
 
-async function readFeed(ctx,category="notice",useCache=true){
+async function readFeed(ctx,category="notice",useCache=true,env){
  const feed=FEEDS[category];if(!feed)throw Error("INVALID_CATEGORY");
- // Separate edge-cache keys prevent different categories from being confused.
- const cache=useCache?globalThis.caches?.default:null,key=new Request("https://hanbom-cache.invalid/feed-v5/"+category);
- if(cache)try{const hit=await cache.match(key);if(hit)return{...await hit.json(),cached:true};}catch{}
+ const load=async()=>{
  let r;try{r=await fetch(feed.url,{redirect:"manual",headers:{accept:"application/rss+xml,application/atom+xml,application/xml,text/xml"},signal:AbortSignal.timeout(12000)});}catch{throw Error("UPSTREAM_NETWORK_ERROR");}
  if(!r.ok)throw Error(r.status>=300&&r.status<400?"UPSTREAM_REDIRECT":"UPSTREAM_HTTP_"+r.status);
  if(+(r.headers.get("content-length")||0)>700000)throw Error("UPSTREAM_TOO_LARGE");
  const buf=await r.arrayBuffer();if(buf.byteLength>700000)throw Error("UPSTREAM_TOO_LARGE");
  const result=parseFeed(new TextDecoder().decode(buf),category);
- if(cache){const save=cache.put(key,new Response(JSON.stringify(result),{headers:{"cache-control":"public,max-age=180","content-type":"application/json"}})).catch(()=>{});if(ctx?.waitUntil)ctx.waitUntil(save);else await save;}
- return{...result,cached:false};
+  return result;
+ };
+ if(!useCache)return {...await load(),cached:false};
+ const result=await readPublicData("rss/feed-v6/"+category,{kind:"rss",ctx,env,kv:feed.sensitive?null:env?.HANBOM_DATA_CACHE,load});
+ return withCacheInfo(result);
 }
 export function mergeFeeds(results,category="all"){
  const successful=results.filter(Boolean);
@@ -77,7 +79,7 @@ export function mergeFeeds(results,category="all"){
 }
 export const categories=Object.freeze(["all",...Object.keys(GROUPS),...Object.keys(FEEDS)]);
 const knownCategory=c=>categories.includes(c);
-async function getData(ctx,category="notice",shard=0){
+async function getData(ctx,category="notice",shard=0,env){
  if(!knownCategory(category))throw Error("INVALID_CATEGORY");
  const sourceIds=FEEDS[category]?[category]:(category==="all"?BOARD_CATALOG.map(b=>b.id):GROUPS[category]);
  const totalSourceCount=sourceIds.length;
@@ -86,14 +88,15 @@ async function getData(ctx,category="notice",shard=0){
  const shardCount=Math.ceil(totalSourceCount/pageSize);
  if(!Number.isInteger(shard)||shard<0||shard>=shardCount)throw Error("INVALID_SHARD");
  if(FEEDS[category]){
-  const data=await readFeed(ctx,category);
+  const data=await readFeed(ctx,category,true,env);
   return{...data,shard:0,shard_count:1,total_source_count:1,has_more:false,next_shard:null,complete:true};
  }
  // Workers Free: 50 external subrequests per invocation; each aggregated page has up to 28
  // source fetches + a cache match + cache put = max 30 calls, safely below the quota.
  const ids=sourceIds.slice(shard*pageSize,(shard+1)*pageSize);
- const cache=globalThis.caches?.default,key=new Request("https://hanbom-cache.invalid/aggregate-v5/"+category+"/"+shard);
- if(cache)try{const hit=await cache.match(key);if(hit)return{...await hit.json(),cached:true};}catch{}
+ const result=await readPublicData("rss/aggregate-v6/"+category+"/"+shard,{
+  kind:"rss",ctx,env,kv:ids.some(id=>FEEDS[id].sensitive)?null:env?.HANBOM_DATA_CACHE,
+  load:async()=>{
  const resolved=[];
  // Limit simultaneous requests to the school origin; still resolve every source independently.
  for(let offset=0;offset<ids.length;offset+=7){
@@ -103,11 +106,11 @@ async function getData(ctx,category="notice",shard=0){
  const good=resolved.flatMap(v=>v.status==="fulfilled"?[v.value]:[]);
  if(!good.length)throw Error("ALL_FEEDS_UNAVAILABLE");
  const failed_feeds=resolved.flatMap((v,i)=>v.status==="rejected"?[{category:ids[i],code:String(v.reason?.message||"UPSTREAM_ERROR")}]:[]);
- const data={...mergeFeeds(good,category),partial:failed_feeds.length>0,failed_feeds,
+ return {...mergeFeeds(good,category),partial:failed_feeds.length>0,failed_feeds,
   shard,shard_count:shardCount,total_source_count:totalSourceCount,has_more:shard+1<shardCount,
   next_shard:shard+1<shardCount?shard+1:null,complete:shardCount===1&&failed_feeds.length===0,cached:false};
- if(cache){const task=cache.put(key,new Response(JSON.stringify(data),{headers:{"cache-control":"public,max-age=180","content-type":"application/json"}})).catch(()=>{});if(ctx?.waitUntil)ctx.waitUntil(task);else await task;}
- return data;
+  }});
+ return withCacheInfo(result);
 }
 
 function filtered(data,q,limit){
@@ -214,7 +217,7 @@ async function mcp(request,ctx,env){
    if(isGeneric&&!knownCategory(args.category))return err(-32602,"Invalid category");
    if(isList){const result={count:BOARD_CATALOG.length,menus:MENU_CATALOG,boards:BOARD_CATALOG,shard_size:SHARD_SIZE,shard_count:SHARD_COUNT};return ok({content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result});}
    try{
-     const data=await getData(ctx,category,args.shard??0);
+     const data=await getData(ctx,category,args.shard??0,env);
      const result=isStatus?{category:data.category,source:data.source,source_url:data.source_url??null,sources:data.sources??null,feed_title:data.feed_title??null,fetched_at:data.fetched_at,count:data.count,cached:data.cached??null,partial:data.partial??false,failed_feeds:data.failed_feeds??[],shard:data.shard,shard_count:data.shard_count,next_shard:data.next_shard,has_more:data.has_more,total_source_count:data.total_source_count,complete:data.complete}:filtered(data,isSearch?args.query:"",args.limit??10);
      return ok({content:[{type:"text",text:JSON.stringify(result)}],structuredContent:result});
    }catch(e){return ok({isError:true,content:[{type:"text",text:"RSS unavailable: "+String(e.message||"ERROR")}]});}
@@ -318,14 +321,14 @@ export default{async fetch(request,env,ctx){
   const shardText=url.searchParams.get("shard")||"0";
   if(!/^(0|[1-9]\d*)$/.test(shardText)||Number(shardText)>=SHARD_COUNT)return json({error:"Invalid shard",shard_count:SHARD_COUNT},400);
   try{
-   const data=await getData(ctx,category,Number(shardText));
+   const data=await getData(ctx,category,Number(shardText),env);
    if(path==="/api/status")return json({category:data.category,source:data.source,source_url:data.source_url??null,sources:data.sources??null,
     feed_title:data.feed_title??null,fetched_at:data.fetched_at,count:data.count,cached:data.cached??null,
     partial:data.partial??false,failed_feeds:data.failed_feeds??[],shard:data.shard,shard_count:data.shard_count,
     next_shard:data.next_shard,has_more:data.has_more,total_source_count:data.total_source_count,complete:data.complete});
    const param=url.searchParams.get("limit"),num=Number(param||20);
    const limit=param==="all"?100*SHARD_SIZE:(Number.isInteger(num)?Math.max(1,Math.min(100*SHARD_SIZE,num)):20);
-   return json(filtered(data,url.searchParams.get("q"),limit));
+   return json(filtered(data,url.searchParams.get("q"),limit),200,browserCacheControl(data,60));
   }catch(e){
    const error=String(e.message||"RSS_ERROR");
    return json({error:"RSS unavailable",code:error,category},error==="INVALID_SHARD"?400:502);

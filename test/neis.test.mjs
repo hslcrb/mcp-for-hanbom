@@ -28,7 +28,16 @@ async function fakeFetch(work,override=null){
   assert.equal(u.searchParams.get("SD_SCHUL_CODE"),"7531327");
   const dataset=u.pathname.split("/").at(-1);
   assert.ok(Object.hasOwn(datasets,dataset));
-  const body=override?await override(dataset,u):fixture(dataset);
+  let body=override?await override(dataset,u):fixture(dataset);
+  // Real NEIS filters by the upstream date window; fixtures must obey the same contract.
+  if(dataset==="mealServiceDietInfo"||dataset==="SchoolSchedule"){
+   const dateKey=dataset==="mealServiceDietInfo"?"MLSV_YMD":"AA_YMD";
+   const prefix=dataset==="mealServiceDietInfo"?"MLSV":"AA";
+   const group=body[dataset];if(group?.[1]?.row){
+    const from=u.searchParams.get(prefix+"_FROM_YMD"),to=u.searchParams.get(prefix+"_TO_YMD");
+    body=fixture(dataset,group[1].row.filter(x=>x[dateKey]>=from&&x[dateKey]<=to));
+   }
+  }
   return new Response(JSON.stringify(body),{status:200,headers:{"content-type":"application/json"}});
  };
  try{return await work(requests);}finally{globalThis.fetch=original;}
@@ -84,8 +93,8 @@ test("NEIS meals retain dish names, allergy numbers, nutrition and calories",asy
   assert.equal(r.data.items[0].nutrition[0],"탄수화물 110g");
   assert.equal(r.data.items[0].origin[0],"쌀: 국내산");
   assert.equal(requests[0].pathname,"/hub/mealServiceDietInfo");
-  assert.equal(requests[0].searchParams.get("MMEAL_SC_CODE"),"2");
-  assert.equal(requests[0].searchParams.get("MLSV_FROM_YMD"),"20261111");
+  assert.equal(requests[0].searchParams.get("MMEAL_SC_CODE"),null);
+  assert.equal(requests[0].searchParams.get("MLSV_FROM_YMD"),"20261101");assert.equal(requests[0].searchParams.get("MLSV_TO_YMD"),"20261130");
  });
 });
 
@@ -248,16 +257,45 @@ test("school week is Sunday through Saturday across months and years",()=>{
  assert.deepEqual(schoolWeek("2026-01-01"),{from:"2025-12-28",to:"2026-01-03"});
  assert.deepEqual(schoolWeek("2026-12-05"),schoolWeek("2026-11-29"));
 });
-test("weekly summary fetches all requested meal dates while calendar and timetable remain daily",async()=>{
+test("weekly summary slices monthly snapshots while timetable remains daily",async()=>{
  const rows=Array.from({length:5},(_,i)=>({...meal,MLSV_YMD:i===0?"20261130":"2026120"+i}));
  await fakeFetch(async requests=>{
   const r=await get("/api/neis/today?date=2026-12-03&mealRange=week&grade=3&className=1");
   assert.equal(r.status,200);assert.deepEqual(r.data.meal_range,{from:"2026-11-29",to:"2026-12-05"});
   assert.equal(r.data.sections.meals.count,5);
-  const meals=requests.find(u=>u.pathname.endsWith("mealServiceDietInfo"));
-  assert.equal(meals.searchParams.get("MLSV_FROM_YMD"),"20261129");assert.equal(meals.searchParams.get("MLSV_TO_YMD"),"20261205");
+  const meals=requests.filter(u=>u.pathname.endsWith("mealServiceDietInfo"));
+  assert.deepEqual(meals.map(u=>[u.searchParams.get("MLSV_FROM_YMD"),u.searchParams.get("MLSV_TO_YMD")]).sort(),[["20261101","20261130"],["20261201","20261231"]]);
   assert.equal(requests.find(u=>u.pathname.endsWith("hisTimetable")).searchParams.get("TI_FROM_YMD"),"20261203");
-  assert.equal(requests.find(u=>u.pathname.endsWith("SchoolSchedule")).searchParams.get("AA_TO_YMD"),"20261203");
+  assert.equal(requests.find(u=>u.pathname.endsWith("SchoolSchedule")).searchParams.get("AA_TO_YMD"),"20261231");
  },dataset=>fixture(dataset,dataset==="mealServiceDietInfo"?rows:datasets[dataset]));
  assert.equal((await get("/api/neis/today?mealRange=year")).status,400);
+});
+
+test("durable monthly meals are shared across days, weeks, meal filters, REST and MCP",async()=>{
+ const values=new Map(),kv={async get(k){return values.has(k)?JSON.parse(values.get(k)):null;},async put(k,v){values.set(k,v);}};
+ const binding={...env,HANBOM_DATA_CACHE:kv};
+ const rows=[{...meal,MLSV_YMD:"20261111"},{...meal,MLSV_YMD:"20261112"},{...meal,MLSV_YMD:"20261112",MMEAL_SC_CODE:"3",MMEAL_SC_NM:"석식"}];
+ await fakeFetch(async requests=>{
+  const daily=await get("/api/neis/meals?date=2026-11-11",binding);
+  const weekly=await get("/api/neis/meals?from=2026-11-09&to=2026-11-15&mealType=2",binding);
+  const monthly=await get("/api/neis/meals?from=2026-11-01&to=2026-11-30&limit=100",binding);
+  const mcp=await rpc("get_neis_meals",{date:"2026-11-12",mealType:"3"},binding);
+  assert.equal(daily.data.count,1);assert.equal(weekly.data.count,2);assert.equal(monthly.data.count,3);
+  assert.equal(mcp.result.structuredContent.items[0].meal_code,"3");
+  assert.equal(weekly.data.cached,true);assert.equal(weekly.data.cache_info.snapshots[0].tier,"kv");
+  assert.equal(requests.filter(x=>x.pathname.endsWith("mealServiceDietInfo")).length,1);
+  assert.equal(values.size,1);
+  assert.ok([...values.keys()][0].includes("meal-month/2026-11"));
+  assert.ok(!JSON.stringify([...values]).includes(fakeCredential));
+ },dataset=>fixture(dataset,dataset==="mealServiceDietInfo"?rows:datasets[dataset]));
+});
+test("monthly school calendar is reused across date and grade filters",async()=>{
+ const map=new Map(),binding={...env,HANBOM_DATA_CACHE:{async get(k){return map.get(k)||null;},async put(k,v){map.set(k,JSON.parse(v));}}};
+ await fakeFetch(async requests=>{
+  const first=await get("/api/neis/calendar?date=2026-11-11&grade=3",binding);
+  const second=await get("/api/neis/calendar?from=2026-11-01&to=2026-11-30&grade=1",binding);
+  assert.equal(first.data.count,1);assert.equal(second.data.count,0);
+  assert.equal(requests.filter(x=>x.pathname.endsWith("SchoolSchedule")).length,1);
+  assert.equal(second.data.cached,true);
+ });
 });

@@ -40,7 +40,7 @@ test("portal failures and wrong dates never suppress the official NEIS text",asy
  }
 });
 test("verified week is cached separately from the NEIS response",async()=>{
- let stored,requests=0;const cache={async match(){return stored?.clone();},async put(key,value){assert.ok(key.url.endsWith(week));stored=value.clone();}};
+ let stored,requests=0;const cache={async match(){return stored?.clone();},async put(key,value){assert.ok(decodeURIComponent(key.url).endsWith(week));stored=value.clone();}};
  const fetcher=async()=>{requests++;return response(fixture());};
  await loadSchoolMealPhotos(week,{day:today,cache,fetcher});await loadSchoolMealPhotos(week,{day:today,cache,fetcher});assert.equal(requests,1);
 });

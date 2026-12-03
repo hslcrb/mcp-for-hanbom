@@ -10,7 +10,7 @@ test("identical URLs share one in-flight response and reuse a bounded TTL cache"
  const a=client.load("/api/neis/meals?to=2&from=1"),b=client.load("/api/neis/meals?from=1&to=2");
  assert.deepEqual(await a,await b);assert.equal(calls,1);
  assert.deepEqual(await client.load("/api/neis/meals?from=1&to=2"),{items:[1]});
- time=120001;assert.equal(client.read("/api/neis/meals?from=1&to=2").fresh,false);
+ time=900001;assert.equal(client.read("/api/neis/meals?from=1&to=2").fresh,false);
  assert.deepEqual(await client.load("/api/neis/meals?from=1&to=2"),{items:[2]});
  assert.deepEqual(await client.load("/api/neis/meals?from=1&to=2",{force:true}),{items:[3]});
 });
@@ -41,7 +41,7 @@ test("errors are not cached; partial data expire early; stale entries and LRU ar
  await assert.rejects(client.load("/api/bad"),/OFFLINE/);assert.equal(client.read("/api/bad"),undefined);
  await client.load("/api/partial");now=15001;assert.equal(client.read("/api/partial").fresh,false);
  client.prime("/api/a",{items:[]});client.prime("/api/b",{items:[]});assert.equal(client.read("/api/partial"),undefined);
- now=700000;assert.equal(client.read("/api/a"),undefined);
+ now=3700000;assert.equal(client.read("/api/a"),undefined);
  assert.throws(()=>client.load("https://example.org/api/x"),/INVALID_DATA_URL/);
 });
 test("foreground promotion and queued cancellation never start an abandoned speculative request",async()=>{
@@ -61,4 +61,11 @@ test("root warmup and dashboards reuse the broker without speculative university
  assert.match(read("components/rss-dashboard.jsx"),/pageData\.load/);
  assert.match(read("components/university-dashboard.jsx"),/pageData\.load/);
  assert.doesNotMatch(read("components/page-data-warmup.jsx"),/\/api\/university\/query/);
+});
+
+test("normal page reads use browser cache while explicit refresh reloads the URL",async()=>{
+ const modes=[],client=createPageDataClient({fetcher:async(url,init)=>{modes.push(init.cache);return json({items:[1]});}});
+ await client.load("/api/neis/meals?date=2026-12-03");
+ await client.load("/api/neis/meals?date=2026-12-03",{force:true});
+ assert.deepEqual(modes,["default","reload"]);
 });

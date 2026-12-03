@@ -1,3 +1,4 @@
+import {readPublicData,withCacheInfo,browserCacheControl} from "./lib/public-data-cache.mjs";
 /**
  * University Information Disclosure: 12 education conditions endpoints.
  * Source: Korean Council for University Education, data.go.kr dataset 15158679.
@@ -28,7 +29,7 @@ export const UNIVERSITY_API_PATHS=Object.freeze({
 });
 const METRICS=Object.freeze(Object.fromEntries(UNIVERSITY_METRICS.map(x=>[x.id,x])));
 const SCOPE=Object.freeze(["comparison","regional"]);
-const MAX_SIZE=50,MAX_PAGE=10,MAX_XML=900000,TIMEOUT=12000,TTL_SECONDS=7200;
+const MAX_SIZE=50,MAX_PAGE=10,MAX_XML=900000,TIMEOUT=12000,TTL_SECONDS=86400;
 export class UniversityError extends Error{
  constructor(code,status=502){super(code);this.name="UniversityError";this.code=code;this.status=status;}
 }
@@ -129,10 +130,10 @@ const paramsFor=input=>{
  if(input.indicatorId)params.indctId=input.indicatorId;
  return params;
 };
-function cacheRequest(input){
+function cacheKey(input){
  const safe=new URLSearchParams();
  for(const [k,v] of Object.entries(input).sort(([a],[b])=>a.localeCompare(b)))safe.set(k,String(v));
- return new Request("https://hanbom-cache.invalid/university/v1/"+input.scope+"/"+input.metric+"?"+safe.toString());
+ return "university/"+input.scope+"/"+input.metric+"?"+safe.toString();
 }
 async function fetchFromUniversity(input,env){
  const key=env?.UNIVERSITY_INFO_API_KEY;
@@ -168,23 +169,20 @@ export function universityMeta(env){
 export async function queryUniversity(input,env,ctx,forcedScope){
  const args=validateQuery(input,forcedScope);
  if(typeof env?.UNIVERSITY_INFO_API_KEY!=="string"||env.UNIVERSITY_INFO_API_KEY.length<32)throw new UniversityError("UNIVERSITY_KEY_NOT_CONFIGURED",503);
- const cache=globalThis.caches?.default,key=cacheRequest(args);
- if(cache)try{const existing=await cache.match(key);if(existing)return{...await existing.json(),cached:true}}catch{}
+ const cached=await readPublicData(cacheKey(args),{kind:"university",env,ctx,load:async()=>{
  const fetched=await fetchFromUniversity(args,env);
- const result={scope:args.scope,metric:args.metric,metric_label:METRICS[args.metric].label,
+ return {scope:args.scope,metric:args.metric,metric_label:METRICS[args.metric].label,
   operation:METRICS[args.metric][args.scope],source:UNIVERSITY_SOURCE.name,
   source_page:UNIVERSITY_SOURCE.url,
   page:args.page,size:args.size,total:fetched.total,count:fetched.rows.length,
   has_more:fetched.total>args.page*args.size,params:args,items:fetched.rows,
   cached:false,cache_ttl_seconds:TTL_SECONDS,updated_at:new Date().toISOString(),
   disclaimer:"공시 지표의 단위·기준은 원본 대학알리미를 확인하세요. 응답에 없는 단위를 추정하지 않습니다."};
- if(cache){
-  const promise=cache.put(key,new Response(JSON.stringify(result),{headers:{"cache-control":"public,max-age="+TTL_SECONDS,"content-type":"application/json"}})).catch(()=>{});
-  if(ctx?.waitUntil)ctx.waitUntil(promise);else await promise;
- }
- return result;
+ }});
+ return withCacheInfo(cached);
 }
-const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","access-control-allow-origin":"*","x-content-type-options":"nosniff"}});
+
+const response=(data,status=200,cacheControl="no-store")=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":cacheControl,"access-control-allow-origin":"*","x-content-type-options":"nosniff"}});
 export async function handleUniversityApi(request,env,ctx){
  if(request.method!=="GET")return response({error:"Method not allowed"},405);
  const url=new URL(request.url),kind=UNIVERSITY_API_PATHS[url.pathname];
@@ -192,7 +190,7 @@ export async function handleUniversityApi(request,env,ctx){
  if(kind==="meta"||kind==="status")return response(universityMeta(env));
  const args={};
  for(const [k,v] of url.searchParams){if(Object.hasOwn(args,k))return response({error:"INVALID_ARGUMENT"},400);args[k]=v;}
- try{return response(await queryUniversity(args,env,ctx));}
+ try{const data=await queryUniversity(args,env,ctx);return response(data,200,browserCacheControl(data,900));}
  catch(e){const status=e instanceof UniversityError?e.status:502,code=e instanceof UniversityError?e.code:"UNIVERSITY_INTERNAL_ERROR";
   return response({error:code,status:"error"},status);}
 }

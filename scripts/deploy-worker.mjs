@@ -1,10 +1,12 @@
-// All App Router pages are dynamic. There are no OpenNext cache bindings to populate.
+// Public provider snapshots use one application KV; this is NOT an OpenNext incremental-cache binding.
 import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {dirname,resolve} from "node:path";
 import {spawnSync} from "node:child_process";
 const config=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
-for(const binding of ["r2_buckets","kv_namespaces","d1_databases","durable_objects","queues"]){
+const kv=config.kv_namespaces||[];
+if(kv.length!==1||kv[0].binding!=="HANBOM_DATA_CACHE"||!/^[a-f0-9]{32}$/.test(kv[0].id))throw Error("Review the HANBOM application data cache binding");
+for(const binding of ["r2_buckets","d1_databases","durable_objects","queues"]){
  if(Array.isArray(config[binding])?config[binding].length:config[binding]&&Object.keys(config[binding]).length)throw Error("Review OpenNext cache population before deploying new "+binding+" bindings");
 }
 if(!config.secrets?.required?.includes("NEIS_API_KEY")||!config.secrets.required.includes("UNIVERSITY_INFO_API_KEY"))throw Error("Production Secret validation is required");

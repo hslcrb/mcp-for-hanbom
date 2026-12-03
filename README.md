@@ -206,3 +206,7 @@ added by default.
 - [Historical README (preserved)](docs/archive/README_PRE_V3.md)
 
 **Maintainer:** Rheehose.
+
+### 공개 데이터 캐싱
+
+급식과 학사일정은 월 단위, 공식 사진은 주 단위, 시간표 및 대학 통계는 검증된 조회 조건 단위로 공유 캐시를 사용합니다. 갱신은 만료 후 조회 시 자동으로 처리합니다. [설계와 갱신 정책](docs/PUBLIC_DATA_CACHE_2026-12-03.md).

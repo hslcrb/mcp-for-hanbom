@@ -1,5 +1,6 @@
 import {schoolWeek} from "./lib/neis-dates.mjs";
 import {enrichSchoolMealPhotos} from "./lib/school-meal-photos.mjs";
+import {monthSpans,readPublicData,withCacheInfo,browserCacheControl,PUBLIC_CACHE_BINDING} from "./lib/public-data-cache.mjs";
 /**
  * HANBOM DATA / NEIS official open data proxy.
  *
@@ -54,8 +55,6 @@ const OUTPUT_MAX=100;
 const MAX_UPSTREAM_PAGES=3;
 const TIMEOUT_MS=10000;
 const CONTENT_LIMIT=1250000;
-const NEIS_TTL=300;
-const SCHOOL_TTL=86400;
 
 export class NeisError extends Error{
  constructor(code,status=502){super(code);this.name="NeisError";this.code=code;this.status=status;}
@@ -147,9 +146,9 @@ function validate(kind,input){
  if(kind==="today")args.date=dateArg(args.date);
  return args;
 }
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{
+const json=(data,status=200,cacheControl="no-store")=>new Response(JSON.stringify(data),{status,headers:{
  "content-type":"application/json; charset=utf-8",
- "cache-control":"no-store",
+ "cache-control":cacheControl,
  "access-control-allow-origin":"*",
  "x-content-type-options":"nosniff"
 }});
@@ -251,20 +250,8 @@ function normalize(kind,rows,args){
   String(a.class_name).localeCompare(String(b.class_name),"ko")||a.period-b.period);
  return[];
 }
-const publicCacheKey=(kind,params)=>"https://hanbom-cache.invalid/neis/v1/"+kind+"?"+
- new URLSearchParams(Object.entries(params).sort(([a],[b])=>a.localeCompare(b))).toString();
-async function fetchDataset(kind,args,env,ctx){
- // A missing secret must never fall back to the NEIS public 5-row sample key.
- if(typeof env?.NEIS_API_KEY!=="string"||env.NEIS_API_KEY.length<24)
-  throw new NeisError("NEIS_KEY_NOT_CONFIGURED",503);
+async function fetchUncachedDataset(kind,args,env){
  const endpoint=NEIS_ENDPOINTS[kind],params=paramsFor(kind,args,env);
- // Calendar responses can differ by grade even with the same upstream query.
- const cacheScope=kind==="calendar"&&args.grade?{...params,LOCAL_GRADE:args.grade}:params;
- const cache=globalThis.caches?.default,key=new Request(publicCacheKey(kind,cacheScope));
- if(cache)try{
-  const hit=await cache.match(key);
-  if(hit){const d=await hit.json();return{...d,cached:true};}
- }catch{}
  const pSize=kind==="school"?10:kind==="meals"?200:kind==="calendar"?250:500;
  const pages=kind==="school"?1:MAX_UPSTREAM_PAGES;
  const fetched=[];let total=0;
@@ -275,18 +262,41 @@ async function fetchDataset(kind,args,env,ctx){
   if(!data.rows.length||data.rows.length<pSize||fetched.length>=total)break;
  }
  const normalized=normalize(kind,fetched,args);
- const response={kind,school:NEIS_SCHOOL.name,school_code:schoolConfig(env).schoolCode,
+ return {kind,school:NEIS_SCHOOL.name,school_code:NEIS_SCHOOL.schoolCode,
   source:"나이스 교육정보 개방 포털",endpoint:HOST+"/hub/"+endpoint,
   params:{...args},total:kind==="calendar"&&args.grade?normalized.length:total,
-  count:normalized.length,items:normalized,
-  partial:fetched.length<total,cached:false,updated_at:new Date().toISOString()};
- if(cache){
-  const promise=cache.put(key,new Response(JSON.stringify(response),{
-   headers:{"cache-control":"public, max-age="+(kind==="school"?SCHOOL_TTL:NEIS_TTL),
-    "content-type":"application/json"}})).catch(()=>{});
-  if(ctx?.waitUntil)ctx.waitUntil(promise);else await promise;
+  count:normalized.length,items:normalized,partial:fetched.length<total,
+  updated_at:new Date().toISOString()};
+}
+async function fetchDataset(kind,args,env,ctx){
+ // Authentication configuration remains required even when public data are cached.
+ if(typeof env?.NEIS_API_KEY!=="string"||env.NEIS_API_KEY.length<24)
+  throw new NeisError("NEIS_KEY_NOT_CONFIGURED",503);
+ const day=currentKst();
+ if(kind==="meals"||kind==="calendar"){
+  const spans=monthSpans(args.from,args.to);
+  const policyKind=kind==="meals"?"meal-month":"calendar-month";
+  // Never key these snapshots by day, grade, limit or meal type.
+  const result=await Promise.all(spans.map(span=>readPublicData(
+   "neis/"+NEIS_SCHOOL.schoolCode+"/"+policyKind+"/"+span.from.slice(0,7),
+   {kind:policyKind,env,ctx,scope:{...span,day},load:()=>fetchUncachedDataset(kind,span,env)}
+  )));
+  const items=result.flatMap((record,index)=>record.data.items.filter(x=>
+   x.date>=spans[index].from&&x.date<=spans[index].to&&x.date>=args.from&&x.date<=args.to&&
+   (kind!=="meals"||!args.mealType||String(x.meal_code)===args.mealType)&&
+   (kind!=="calendar"||!args.grade||x.grades?.[args.grade]===true)
+  ));
+  const partial=result.some(x=>x.data.partial),stale=result.some(x=>x.info.stale);
+  const snapshots=result.map((x,index)=>({month:spans[index].from.slice(0,7),...x.info}));
+  return {...result[0].data,params:{...args},total:items.length,count:items.length,items,partial,
+   cached:result.every(x=>x.info.status!=="miss"),stale,
+   updated_at:result.map(x=>x.data.updated_at).sort()[0],
+   cache_info:{strategy:"calendar-month",status:stale?"stale":result.every(x=>x.info.status==="hit")?"hit":"miss",stale,snapshots}};
  }
- return response;
+ const params=paramsFor(kind,args,env);
+ const key="neis/"+NEIS_SCHOOL.schoolCode+"/"+kind+"/"+new URLSearchParams(Object.entries(params).sort(([a],[b])=>a.localeCompare(b))).toString();
+ const result=await readPublicData(key,{kind,env,ctx,scope:{from:args.from,to:args.to,day},load:()=>fetchUncachedDataset(kind,args,env)});
+ return {...withCacheInfo(result),params:{...args}};
 }
 function limitOutput(data,args,kind){
  const limit=args.limit??(kind==="timetable"?100:kind==="calendar"?100:30);
@@ -311,9 +321,9 @@ async function todayOverview(args,env,ctx){
   else failed.push({kind,code:result.reason instanceof NeisError?result.reason.code:"NEIS_DATA_UNAVAILABLE"});
  }
  if(Object.keys(sections).length===0)throw new NeisError("NEIS_ALL_SOURCES_UNAVAILABLE");
- if(sections.meals)sections.meals=await enrichSchoolMealPhotos(sections.meals,{ctx});
+ if(sections.meals)sections.meals=await enrichSchoolMealPhotos(sections.meals,{ctx,env});
  return{kind:"today",date:day,school:NEIS_SCHOOL.name,meal_range:mealRange,sections,
-  partial:failed.length>0,failed_sources:failed,source:"나이스 교육정보 개방 포털",
+  partial:failed.length>0||Object.values(sections).some(x=>x.partial),stale:Object.values(sections).some(x=>x.stale||x.photo_stale),failed_sources:failed,source:"나이스 교육정보 개방 포털",
   updated_at:new Date().toISOString()};
 }
 export function neisMeta(env){
@@ -327,6 +337,7 @@ export function neisMeta(env){
   date_format:"YYYY-MM-DD",departments:NEIS_DEPARTMENTS,
   routes:NEIS_API_PATHS,limits:{max_days_meals:31,max_days_calendar:63,max_days_timetable:14,
    page_size_max:500,max_upstream_pages:MAX_UPSTREAM_PAGES,output_max:OUTPUT_MAX},
+  cache_policy:{persistent_configured:Boolean(env?.[PUBLIC_CACHE_BINDING]),meals:"calendar-month",calendar:"calendar-month",meal_photos:"school-week",current_meal_hours:12,historical_meal_days:7,empty_current_hours:1,stale_while_revalidate:true},
   note:"NEIS data can be missing or delayed; no-result is not an error."};
 }
 export async function queryNeis(kind,rawArgs,env,ctx){
@@ -334,7 +345,7 @@ export async function queryNeis(kind,rawArgs,env,ctx){
  if(kind==="status"||kind==="meta")return neisMeta(env);
  if(kind==="today")return todayOverview(args,env,ctx);
  const data=limitOutput(await fetchDataset(kind,args,env,ctx),args,kind);
- return kind==="meals"?enrichSchoolMealPhotos(data,{ctx}):data;
+ return kind==="meals"?enrichSchoolMealPhotos(data,{ctx,env}):data;
 }
 function httpArguments(url){
  const args={};
@@ -348,7 +359,12 @@ export async function handleNeisApi(request,env,ctx){
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
  const path=new URL(request.url).pathname,kind=NEIS_API_PATHS[path];
  if(!kind)return json({error:"Not found"},404);
- try{return json(await queryNeis(kind,httpArguments(new URL(request.url)),env,ctx));}
+ try{
+  const data=await queryNeis(kind,httpArguments(new URL(request.url)),env,ctx);
+  const cacheable=!["status","meta"].includes(kind);
+  const age=kind==="meals"?900:kind==="school"?3600:kind==="today"?180:300;
+  return json(data,200,cacheable?browserCacheControl(data,age):"no-store");
+ }
  catch(e){const known=e instanceof NeisError?e:new NeisError("NEIS_INTERNAL_ERROR");
   return json({error:known.code,kind,status:"error"},known.status);}
 }

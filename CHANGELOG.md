@@ -3,6 +3,12 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Durable public-data snapshots and monthly NEIS caching
+
+- Store normalized meal and calendar snapshots by calendar month in a dedicated Workers KV namespace with local edge caching and automatic stale revalidation.
+- Reuse snapshot data across day/week/month filters and REST/MCP; separate photo, timetable, school, university and RSS freshness policies.
+- Retain privacy-sensitive RSS on local cache only and allow successful public reads to reuse browser caches. See [development journal](docs/PUBLIC_DATA_CACHE_2026-12-03.md).
+
 ## 2026-12-03 · Centered meal text and prioritized page data loading
 
 - Normalize terminal meal punctuation and internal asterisk separators for display only, preserving original NEIS data.

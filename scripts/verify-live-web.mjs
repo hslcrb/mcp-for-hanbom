@@ -56,7 +56,7 @@ for(const base of hosts){
  });
  await check(base,"health",async()=>assert.equal((await json(base,"/health")).status,"ok"));
  await check(base,"catalog",async()=>{const d=await json(base,"/api/catalog");assert.equal(d.source_count,82);assert.equal(d.menu_count,23);});
- await check(base,"NEIS Secret",async()=>assert.equal((await json(base,"/api/neis/status")).key_configured,true));
+ await check(base,"NEIS Secret",async()=>{const d=await json(base,"/api/neis/status");assert.equal(d.key_configured,true);assert.equal(d.cache_policy.persistent_configured,true);assert.equal(d.cache_policy.meals,"calendar-month");});
  await check(base,"University Secret",async()=>assert.equal((await json(base,"/api/university/status")).key_configured,true));
  await check(base,"NEIS meals",async()=>{const d=await json(base,"/api/neis/meals?date="+date);assert.ok(Array.isArray(d.items));return "count="+d.items.length;});
  await check(base,"NEIS current week and previous week",async()=>{
@@ -65,6 +65,18 @@ for(const base of hosts){
   for(const [d,range] of [[now,week],[past,prev]]){assert.equal(d.school_code,"7531327");assert.ok(Array.isArray(d.items));assert.ok(d.items.every(x=>x.date>=range.from&&x.date<=range.to));assert.equal(d.has_more,false);}
   assert.deepEqual(summary.meal_range,week);assert.ok(Array.isArray(summary.sections.meals.items));
   return JSON.stringify({current:now.items.map(x=>x.date),previous:past.items.map(x=>x.date),summary:summary.sections.meals.count});
+ });
+ await check(base,"NEIS durable month snapshot reuse",async()=>{
+  const from=date.slice(0,7)+"-01",to=new Date(Date.UTC(Number(date.slice(0,4)),Number(date.slice(5,7)),0)).toISOString().slice(0,10);
+  const first=await json(base,"/api/neis/meals?from="+from+"&to="+to+"&limit=100");
+  const second=await json(base,"/api/neis/meals?date="+date+"&mealType=2");
+  assert.equal(first.cache_info.strategy,"calendar-month");assert.equal(second.cache_info.strategy,"calendar-month");
+  assert.equal(second.cache_info.snapshots.length,1);
+  assert.equal(first.cache_info.snapshots[0].month,second.cache_info.snapshots[0].month);
+  assert.equal(second.cache_info.snapshots[0].status,"hit");
+  assert.equal(first.cache_info.snapshots[0].fetched_at,second.cache_info.snapshots[0].fetched_at);
+  assert.deepEqual(second.items.map(x=>[x.date,x.meal_code,x.dishes]),first.items.filter(x=>x.date===date&&x.meal_code==="2").map(x=>[x.date,x.meal_code,x.dishes]));
+  return JSON.stringify({month:from.slice(0,7),count:first.items.length,tier:second.cache_info.snapshots[0].tier,fetched_at:second.cache_info.snapshots[0].fetched_at});
  });
  for(const span of [schoolWeek(date),schoolWeek(shiftDate(date,-7))])await check(base,"NEIS official meal photo mapping "+span.from,async()=>{
   const d=await json(base,"/api/neis/meals?from="+span.from+"&to="+span.to+"&limit=100");
@@ -83,5 +95,5 @@ for(const base of hosts){
  await check(base,"MCP initialize",async()=>{const d=await rpc(base,"initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"hanbom-postdeploy",version:"1"}});assert.equal(d.serverInfo.name,"hanbom-rss-mcp");});
  await check(base,"MCP tools/list",async()=>{const d=await rpc(base,"tools/list",{});assert.equal(d.tools.length,78);assert.equal(new Set(d.tools.map(t=>t.name)).size,78);});
 }
-console.log("LIVE_SUMMARY "+JSON.stringify({checks:hosts.length*(routes.length+12),failures}));
+console.log("LIVE_SUMMARY "+JSON.stringify({checks:hosts.length*(routes.length+13),failures}));
 if(failures)process.exitCode=1;

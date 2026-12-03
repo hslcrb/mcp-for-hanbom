@@ -33,5 +33,11 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "mcp-for-hanbom"
     }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "HANBOM_DATA_CACHE",
+      "id": "10f8bdafdc414e5290b8e2e6ec7dda02"
+    }
   ]
 }
