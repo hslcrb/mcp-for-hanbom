@@ -3,6 +3,13 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Centered meal text and prioritized page data loading
+
+- Normalize terminal meal punctuation and internal asterisk separators for display only, preserving original NEIS data.
+- Center the entire meal list vertically and horizontally with symmetrical insets; retain the two-line scrolling footer.
+- Add a shared, bounded, cancelable public GET cache, post-paint NEIS warm-up, progressive RSS loading and nonurgent result updates.
+- Preserve manual university query requirements and provider limits. See [development journal](docs/NEIS_LOADING_ALWAYS_VISIBLE_2026-12-03.md).
+
 ## 2026-12-03 · Editorial development journal
 
 - Introduce /development with date-grouped sticky contents, full Markdown records, shared light/dark/system appearance and global Pretendard GOV.

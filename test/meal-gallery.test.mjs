@@ -82,3 +82,21 @@ test("meal loading skeleton shares the same carousel and poster shape",()=>{
  assert.match(css,/animation:loading-shimmer 1\.35s/);
  assert.match(css,/\.loading-spinner\{[^}]*animation:loading-spin/);
 });
+
+test("terminal periods and internal asterisks are normalized only in display text",()=>{
+ assert.equal(cleanDish("브로콜리새우볶음."),"브로콜리새우볶음");
+ assert.equal(cleanDish("브로콜리건새우볶음. (5.6.9.13)"),"브로콜리건새우볶음");
+ assert.equal(cleanDish("모둠쌈*쌈장 (5.6.13)"),"모둠쌈과 쌈장");
+ assert.equal(cleanDish("모듬쌈 * 쌈장"),"모듬쌈과 쌈장");
+ assert.equal(cleanDish("루꼴라토마토샐러드＊드레싱 (1.2.5)"),"루꼴라토마토샐러드과 드레싱");
+ assert.equal(cleanDish("★ 소갈비찜. *"),"소갈비찜");
+ assert.equal(cleanDish("요거트 1.5 / 쌀밥(자율)"),"요거트 1.5 / 쌀밥(자율)");
+ const item={date:"2026-12-01",dishes:["모둠쌈*쌈장 (5.6)","목살오븐구이.","배추김치"],main_dish:"모둠쌈*쌈장 (5.6)"};
+ const before=JSON.stringify(item),card=mealCard(item);
+ assert.equal(card.title,"모둠쌈과 쌈장");assert.ok(card.sideDishes.includes("목살오븐구이"));assert.equal(JSON.stringify(item),before);
+});
+test("menu groups have symmetric vertical inset and are centered without scroll",()=>{
+ const css=readFileSync(new URL("../app/globals.css",import.meta.url),"utf8");
+ assert.match(css,/\.meal-poster-menu\{[^}]*margin:var\(--meal-gradient-gap\) 7%;[^}]*justify-content:center;align-items:center;[^}]*overflow:visible/);
+ assert.match(css,/\.meal-poster-menu ul\{width:100%;[^}]*justify-items:center/);
+});

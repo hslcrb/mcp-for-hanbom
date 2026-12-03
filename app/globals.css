@@ -56,8 +56,8 @@
 .meal-poster[data-photo="loaded"] .meal-poster-photo,.meal-poster[data-photo="loaded"] .meal-poster-shade{opacity:1;}
 /* The gradient follows the footer, not the card's total height; long menus stay above it. */
 .meal-poster-gradient{position:relative;grid-column:1;grid-row:2;align-self:stretch;margin-top:calc(-1 * var(--meal-gradient-gap));background:linear-gradient(to bottom,transparent 0%,color-mix(in srgb,var(--meal-warm) 18%,transparent) 12%,color-mix(in srgb,var(--meal-warm) 80%,transparent) 32%,var(--meal-warm) 55%,var(--meal-warm) 100%);z-index:2;pointer-events:none;}
-.meal-poster-menu{position:relative;grid-column:1;grid-row:1;z-index:3;min-width:0;margin:clamp(20px,2.3vw,34px) 7% var(--meal-gradient-gap);display:flex;flex-direction:column;justify-content:flex-end;overflow:visible;color:#222;text-align:center;transition:color 180ms ease,text-shadow 180ms ease;}
-.meal-poster-menu ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;font-size:clamp(17px,1.5vw,24px);line-height:1.32;font-weight:450;letter-spacing:-.035em;overflow-wrap:anywhere;text-align:center;}
+.meal-poster-menu{position:relative;grid-column:1;grid-row:1;z-index:3;min-width:0;margin:var(--meal-gradient-gap) 7%;display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:visible;color:#222;text-align:center;transition:color 180ms ease,text-shadow 180ms ease;}
+.meal-poster-menu ul{width:100%;list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px;font-size:clamp(17px,1.5vw,24px);line-height:1.32;font-weight:450;letter-spacing:-.035em;overflow-wrap:anywhere;text-align:center;}
 .meal-poster-menu li{display:flex;justify-content:center;min-width:0;max-width:100%;padding:0;margin:0;font:inherit;letter-spacing:inherit;line-height:inherit;word-break:keep-all;overflow-wrap:anywhere;}
 .meal-poster[data-photo="loaded"] .meal-poster-menu{color:#fff;text-shadow:0 1px 3px rgb(0 0 0 / 90%),0 0 8px rgb(0 0 0 / 52%);}
 .meal-poster-footer{position:relative;grid-column:1;grid-row:2;z-index:4;box-sizing:border-box;min-height:clamp(124px,9.4vw,156px);width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:12px 7% 10%;margin:0;color:#fff;text-align:center;white-space:normal;}
@@ -66,7 +66,7 @@
 .meal-poster[data-state="ready"] .meal-poster-menu,.meal-poster[data-state="ready"] .meal-poster-footer{animation:meal-content-enter 220ms var(--meal-ease) both;}
 @keyframes meal-content-enter{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .meal-poster-skeleton .meal-poster-menu{--skeleton-fill:rgb(0 0 0 / 9%);--skeleton-shine:rgb(0 0 0 / 7%);}
-.meal-skeleton-lines{display:grid;gap:13px;justify-items:center;font-size:clamp(17px,1.5vw,24px);}
+.meal-skeleton-lines{width:100%;display:grid;gap:13px;justify-items:center;font-size:clamp(17px,1.5vw,24px);}
 .meal-poster-skeleton .meal-poster-footer{--skeleton-fill:rgb(255 255 255 / 22%);--skeleton-shine:rgb(255 255 255 / 38%);}
 .meal-skeleton-title{font-size:clamp(25px,2.25vw,38px);min-height:calc(1.15em * 1.06 + .16em);}
 .meal-poster-skeleton .meal-poster-date{padding-block:.11em;}
@@ -83,3 +83,6 @@
 .neis-week-nav button:active{transform:scale(.97)}
 .neis-week-nav button:focus-visible{outline:2px solid var(--focus-color);outline-offset:3px;}
 @media(prefers-reduced-motion:reduce){.neis-week-nav button{transition:none;transform:none}}
+
+/* Offscreen RSS entries need not be laid out on every incremental update. */
+.rss-results > li{content-visibility:auto;contain-intrinsic-size:auto 40px;}
