@@ -4,15 +4,16 @@
   "version": "3.0.0",
   "type": "module",
   "scripts": {
-    "check": "node scripts/bootstrap-lock.mjs && node --check worker.mjs && node --check worker-next.mjs && node --test test/*.test.mjs",
+    "check": "node scripts/verify-lock.mjs && node --check worker.mjs && node --check worker-next.mjs && node --test test/*.test.mjs",
     "deploy": "npm run build:cf && node scripts/deploy-worker.mjs && npm run verify:live",
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
-    "build:cf": "opennextjs-cloudflare build",
+    "build:cf": "node scripts/build-next.mjs",
     "preview": "npm run build:cf && opennextjs-cloudflare preview",
     "verify:live": "node scripts/verify-live-web.mjs",
-    "verify:mcp": "node scripts/verify-live-mcp.mjs"
+    "verify:mcp": "node scripts/verify-live-mcp.mjs",
+    "ci:check": "npm ci --no-audit --no-fund && npm run check"
   },
   "devDependencies": {
     "wrangler": "4.158.0",

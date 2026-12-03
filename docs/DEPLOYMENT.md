@@ -41,6 +41,14 @@
 
 Cloudflare Build token은 Cloudflare 계정의 Workers Builds에만 저장하고 값 자체는 GitHub·문서·로그에 복사하지 않습니다. 이전 설정에서 기존 Build token을 재사용했으므로 최소 권한·전용 token 교체를 추후 권장합니다.
 
+## 의존성 및 Secret 관리
+
+- `package-lock.json`을 커밋하여 `npm ci`로 정확한 의존성을 설치한다. `npm run ci:check`는 clean install과 검증을 묶어 실행한다. `npm run check`는 lockfile v3와 manifest 일치, public npm registry, integrity를 검사한다.
+- Node 버전은 `.node-version` 및 Workers Builds 환경 설정에서 24.22.1로 맞춘다.
+- 운영 Secret은 Cloudflare Worker에만 설정한다. 빌드 환경에 NEIS 또는 대학알리미 키를 복제하지 않는다. `wrangler.jsonc`의 `secrets.required`를 유지하여 배포 시 검증한다.
+- 모든 웹 페이지가 동적이고 OpenNext cache 바인딩을 사용하지 않는 현재 구성은 `scripts/deploy-worker.mjs`에서 OpenNext 빌드 후 Wrangler로 직접 배포한다. 새 cache 바인딩을 도입하는 경우 스크립트가 배포를 거부하므로 OpenNext 캐시 준비를 다시 검토한다.
+- `npm run verify:live`는 두 운영 호스트의 SSR, Next 정적 파일, API 연결 상태 및 대표 데이터, MCP 초기화와 78개 도구 목록을 점검한다. `npm run deploy` 후 자동 실행하며 실패를 성공으로 처리하지 않는다.
+
 ## 실제 배포 시 주의사항
 
 - `/` 대시보드, `/api/*` REST, `/mcp` MCP는 현재 공개 구성입니다. 비로그인 요청에 Access 로그인 페이지가 나타나면 도메인에 일치하는 Access 앱을 확인합니다.
@@ -53,7 +61,7 @@ Cloudflare Build token은 Cloudflare 계정의 Workers Builds에만 저장하고
 ## 검증용 명령
 
 ```bash
-npm install
+npm ci
 npm run check
 curl -i https://data.hanbom.rhee.life/api/meta
 curl -i https://mcp.hanbom.rhee.life/health

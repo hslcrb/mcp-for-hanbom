@@ -1,0 +1,11 @@
+import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
+import {dirname,resolve} from "node:path";
+import {spawnSync} from "node:child_process";
+const require=createRequire(import.meta.url);
+const packagePath=require.resolve("@opennextjs/cloudflare/package.json");
+const pkg=JSON.parse(readFileSync(packagePath,"utf8"));
+const cli=resolve(dirname(packagePath),typeof pkg.bin==="string"?pkg.bin:pkg.bin["opennextjs-cloudflare"]);
+const r=spawnSync(process.execPath,[cli,"build"],{stdio:"inherit",env:{...process.env,NEXT_TELEMETRY_DISABLED:"1",WRANGLER_SEND_METRICS:"false"}});
+if(r.error)throw r.error;
+process.exitCode=r.status??1;

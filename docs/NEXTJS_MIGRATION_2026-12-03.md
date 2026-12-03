@@ -150,3 +150,14 @@ OpenNext 배포 로그에는 Worker 업로드 크기 5593.65 KiB, gzip 1196.14 K
 - 배포 후 두 호스트에서 Next.js SSR/정적 스크립트, Secret 설정 상태, 대표 NEIS/RSS 실데이터, MCP 초기화/도구 목록을 검사하는 재현 가능한 스모크 테스트를 추가한다.
 - 테마 초기화 경합과 NEIS 조회 전환 시 이전 응답 표시 문제를 보완한다. Fan Gallery 원본 TSX는 변경하지 않는다.
 - 이 단계의 실제 빌드 및 실응답 검증 결과는 후속 커밋에 추가한다.
+
+### 11.1 npm lockfile 확정
+
+Cloudflare Workers Builds의 네트워크에서 빈 임시 디렉터리에 실제 package.json을 복사한 후 npm install --package-lock-only --ignore-scripts --no-audit --no-fund 명령으로 lockfile v3를 생성했다. 플랫폼별 optional dependency를 기존 node_modules 설치 상태로부터 역산하지 않았다. 공개 npm 레지스트리 URL만 허용했으며 빌드 로그의 분할 base64에서 복원 후 원본 SHA-256과 길이를 비교했다.
+
+- 생성 빌드: `88c6cefb-bfd7-4f5a-8ec2-331fa787fd6b`
+- 크기: 247,476 bytes / packages 항목 472개 (루트 포함)
+- SHA-256: `22296b1444a08267930e3e18cba3719f27dad617d3493737f7d9841079665a57`
+- Git blob: `553f647f9bdba494a6c4cc23dc59fdda3832a2b0`
+
+최초 생성 전용 스크립트를 삭제하고, npm ci를 지원하는 재현 가능한 설치 절차와 package.json/lockfile 일치·integrity 검사 스크립트를 도입했다. .node-version에 운영 빌드의 Node 24.22.1을 기록했다. 빌드 및 배포 명령의 telemetry 비활성화는 비밀값과 무관한 환경변수로 설정한다. 실제 npm ci 및 배포 결과는 검증 후 별도 기록한다.
