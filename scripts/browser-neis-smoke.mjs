@@ -16,8 +16,25 @@ export default async function verifyNeis({page}){
  await page.route(photos,route=>route.request().url().includes("fail")?route.fulfill({status:404,body:"not found"}):route.fulfill({status:200,contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="#d85d1b"/></svg>'}));
  const item={date:"2026-01-19",meal_type:"중식",dishes:["클로렐라밥 (1.2.)","소갈비찜 (5.6.10.)","배추김치 (9.)","아이스망고"]};
  const fixture=[item,{...item,date:"2026-01-20",photo_url:host+"/meal-smoke-ok.svg"},{...item,date:"2026-01-21",photo_url:host+"/meal-smoke-fail.svg"},...Array.from({length:5},(_,i)=>({...item,date:"2026-01-"+(22+i)}))];
- await page.route(pattern,route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({items:fixture,count:fixture.length})}));
- await page.locator("#neis-go").click();await wait();await cards.nth(7).waitFor();
+ let responseItems=fixture;
+ await page.route(pattern,route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({items:responseItems,count:responseItems.length})}));
+ const render=async items=>{responseItems=items;await page.locator("#neis-go").click();await wait();await cards.first().waitFor();if(await cards.count()!==items.length)throw Error("fixture count");};
+ const geometry=()=>rail.evaluate(el=>{const b=el.getBoundingClientRect();const list=[...el.querySelectorAll(".meal-poster")].map(c=>c.getBoundingClientRect());return {viewport:b.width,scrollWidth:el.scrollWidth,scrollLeft:el.scrollLeft,centerError:Math.abs((list[0].left+list[list.length-1].right)/2-(b.left+b.right)/2),pageCenterError:Math.abs((b.left+b.right)/2-innerWidth/2)};});
+ for(const n of [1,2,3,5]){
+  await render(Array.from({length:n},(_,i)=>({...item,date:"2026-01-"+(19+i)})));
+  const g=await geometry();check("centered fitting group "+n,g.centerError<=2&&g.pageCenterError<=2&&g.scrollWidth<=g.viewport+2,g);
+ }
+ const line=cards.first().locator(".meal-poster-menu li .meal-poster-text").first(),value=line.locator(".meal-poster-text-value"),sibling=cards.first().locator(".meal-poster-menu li .meal-poster-text-value").nth(1);
+ await page.evaluate(async()=>{await document.fonts.ready;});
+ const normal=await value.evaluate(e=>({weight:Number(getComputedStyle(e).fontWeight),family:getComputedStyle(e).fontFamily,rect:e.parentElement.getBoundingClientRect().toJSON()}));
+ const siblingWeight=await sibling.evaluate(e=>Number(getComputedStyle(e).fontWeight));
+ await line.hover();await page.waitForTimeout(320);
+ const bold=await value.evaluate(e=>({weight:Number(getComputedStyle(e).fontWeight),duration:getComputedStyle(e).transitionDuration,rect:e.parentElement.getBoundingClientRect().toJSON()}));
+ check("per-line variable weight",normal.weight===450&&bold.weight===760&&await sibling.evaluate(e=>Number(getComputedStyle(e).fontWeight))===siblingWeight&&normal.family.includes("Pretendard GOV Variable"),{normal:normal.weight,bold:bold.weight,duration:bold.duration});
+ check("weight reservation avoids size reflow",Math.abs(normal.rect.width-bold.rect.width)<1&&Math.abs(normal.rect.height-bold.rect.height)<1);
+ await page.locator("#neis-status").hover();await page.waitForTimeout(300);
+ check("weight returns",await value.evaluate(e=>Number(getComputedStyle(e).fontWeight))===450);
+ await render(fixture);await cards.nth(7).waitFor();
  check("all cards in DOM",await cards.count()===8);
  const first=cards.nth(0),photo=cards.nth(1),failed=cards.nth(2);
  check("text fallback",await first.getAttribute("data-photo")==="none"&&await first.locator(".meal-poster-title").innerText()==="소갈비찜"&&await first.locator(".meal-poster-date").innerText()==="월요일 19"&&await first.locator(".meal-poster-menu").innerText().then(s=>s.includes("배추김치")&&!s.includes("(9.)")));
@@ -33,12 +50,14 @@ export default async function verifyNeis({page}){
  check("no duplicated details",await page.locator(".meal-details").count()===0);
  const rects=await cards.evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width};}));
  check("adjacent cards not overlapping",rects.every((r,i)=>!i||r.x>=rects[i-1].x+rects[i-1].w-1&&Math.abs(r.y-rects[i-1].y)<2),rects);
- await rail.focus();await page.keyboard.press("End");await page.waitForTimeout(600);
+ const start=await rail.evaluate(e=>e.scrollLeft);const rb=await rail.boundingBox();await page.mouse.move(rb.x+rb.width*.7,rb.y+60);await page.mouse.down();await page.mouse.move(rb.x+rb.width*.7-310,rb.y+60,{steps:12});await page.mouse.up();await page.waitForTimeout(300);check("mouse drag",await rail.evaluate(e=>e.scrollLeft)>start+30);await rail.focus();await page.keyboard.press("End");await page.waitForTimeout(600);
  check("keyboard horizontal scroll",await rail.evaluate(e=>e.scrollLeft>0));await page.keyboard.press("Home");await page.waitForTimeout(600);
  const dims=()=>page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
  let size=await dims();check("desktop overflow",size.document<=size.viewport+1,size);
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);
  size=await dims();check("mobile overflow",size.document<=size.viewport+1,size);
+ await render([item]);const mobile=await geometry();check("mobile centered single",mobile.centerError<=2&&mobile.pageCenterError<=2,mobile);
+ await page.emulateMedia({reducedMotion:"reduce"});check("reduced motion",await cards.first().locator(".meal-poster-text-value").first().evaluate(e=>getComputedStyle(e).transitionDuration)==="0s");await page.emulateMedia({reducedMotion:"no-preference"});
  await page.locator('[data-theme-choice="dark"]').click();check("dark theme",await page.locator("html").getAttribute("data-theme")==="dark");
  await page.reload({waitUntil:"domcontentloaded"});await page.locator('[data-theme-choice="dark"][aria-pressed="true"]').waitFor({timeout:10000});check("theme persistence",await page.locator("html").getAttribute("data-theme")==="dark");
  await page.unroute(pattern);await page.unroute(photos);

@@ -29,9 +29,33 @@ test("all dishes retained, main dish chosen without changing source data",()=>{
  assert.deepEqual(Array.from({length:7},(_,i)=>mealCard(item,i).palette),[0,1,2,3,4,5,0]);
 });
 test("single rail and accessible photo failure state, no duplicate details or canvas",()=>{
- const source=readFileSync(new URL("../components/meal-gallery.jsx",import.meta.url),"utf8");
+ const source=["meal-gallery.jsx","meal-poster.jsx","ui/centered-carousel.jsx"].map(p=>readFileSync(new URL("../components/"+p,import.meta.url),"utf8")).join("\n");
  const css=readFileSync(new URL("../app/globals.css",import.meta.url),"utf8");
  assert.match(source,/onError=/);assert.match(source,/aria-expanded=/);assert.match(source,/aria-roledescription="carousel"/);
  assert.doesNotMatch(source,/meal-details|FanGallery|canvas/);
  assert.match(css,/object-fit:cover/);assert.match(css,/rgb\(0 0 0 \/ 50%\)/);assert.match(css,/overflow-x:auto/);assert.match(css,/prefers-reduced-motion/);
+});
+
+test("carousel fits centered track without clipping overflow and accepts arbitrary children",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const source=read("components/ui/centered-carousel.jsx"),gallery=read("components/meal-gallery.jsx"),css=read("app/globals.css");
+ assert.match(source,/export function CenteredCarousel\(\{children,label,className/);
+ assert.match(source,/className="centered-carousel-track"[^>]*>\{children\}/);
+ assert.match(gallery,/<CenteredCarousel className="meal-carousel"/);
+ assert.match(gallery,/items\.map/);assert.match(gallery,/<MealPoster/);
+ assert.match(css,/\.centered-carousel-track\{[^}]*justify-content:center;[^}]*width:max-content;min-width:100%/);
+ assert.match(source,/getComputedStyle\(track\.current\)\.columnGap/);
+ assert.match(css,/\[data-dragging="true"\]\{scroll-snap-type:none/);
+});
+test("each poster reserves independent variable weight text and keeps reduced-motion support",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const source=read("components/meal-poster.jsx"),css=read("app/globals.css");
+ assert.match(source,/export function MealPoster/);
+ assert.match(source,/function HoverText/);assert.match(source,/data-text=\{children\}/);
+ assert.match(source,/<li key=\{index\}><HoverText>\{dish\}<\/HoverText>/);
+ assert.match(css,/\.meal-poster-text::before\{[^}]*visibility:hidden;[^}]*font-weight:var\(--meal-hover-weight\)/);
+ assert.match(css,/\.meal-poster-text:hover \.meal-poster-text-value\{font-weight:var\(--meal-hover-weight\);transition-duration:85ms/);
+ assert.match(css,/\.meal-poster-footer\{[^}]*align-items:center/);
+ assert.match(css,/\.meal-poster-menu ul\{[^}]*justify-items:center/);
+ assert.match(css,/prefers-reduced-motion:reduce[^\n]*\.meal-poster-text-value/);
 });

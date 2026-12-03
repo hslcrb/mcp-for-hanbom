@@ -219,3 +219,28 @@ NFKC → 숫자형 괄호 및 대괄호 제거 → 양끝 장식 기호 제거 �
 구현 커밋의 Node 110/110, 브라우저 20/20, 운영 24/24, 보안 감사 0건과 배포 성공은 이전 실측으로 확인되었다. 모든 브라우저·접근성·사진 실서비스 조건을 전수 검증한 것은 아니다. 이전 개발기는 이력을 보존하고, 본 문서를 급식 카드의 현행 설계 기준으로 사용한다. 이전 [Next.js 전환 개발기](NEXTJS_MIGRATION_2026-12-03.md)와 [전역 GOV 개발기](PRETENDARD_GOV_2026-12-03.md)의 Fan Gallery/Canvas 설명은 당시 구현에 해당한다.
 
 이번 후속 커밋은 개발기만 변경한다. 서비스 코드, 패키지, Secret, 데이터 제공자, Cloudflare 배포 설정을 수정하지 않는다. CONTRIBUTING.md의 문서·API 호환성 및 GitHub Actions 금지 규칙을 유지한다. 기존 main 직접 커밋 흐름에 맞춰 REST API로 문서만 갱신하며, 별도 브랜치나 PR을 생성하지 않는다.
+
+## 11. 후속 개편 | 가변 항목 중앙 정렬·가변 폰트 마이크로인터랙션
+
+### 사용자 관찰 및 원인
+사용자 제공 화면에서 오늘 요약의 단일 급식 포스터가 화면 가장 왼쪽에 붙었다. 기존 .meal-carousel은 넓은 viewport 안에서 flex 기본값(start)을 사용했기 때문에 포스터 수가 적을수록 여백이 오른쪽에 몰렸다. 단순히 overflow가 있는 flex viewport에 justify-content:center를 적용하면 시작 카드가 음수 스크롤 영역으로 밀려 접근할 수 없게 될 수 있다.
+
+### 컴포넌트 계층 및 책임
+- components/ui/centered-carousel.jsx: 독립적인 범용 CenteredCarousel. children, label, className을 받으며 항목 수를 가정하지 않는다. 스크롤 viewport와 max-content track을 분리한다. 레일 중앙 배치 및 가변 길이, 마우스 드래그, native touch, 키보드 Home/End/Arrow 동작만 소유한다.
+- components/meal-poster.jsx: 독립 MealPoster. 단일 식단 view model의 사진 성공·실패·미제공 상태, 메뉴 공개 및 하단/텍스트 UI를 소유한다. 각 메뉴 HoverText는 독립적인 가변 font-weight 전환을 갖는다.
+- components/meal-gallery.jsx: 공식 식단 items를 mealCard를 통해 view model로 변환하고 MealPoster를 순서대로 CenteredCarousel children에 연결한다. 0개는 기존 빈 결과, 1개 이상은 모두 같은 경로. 별도 슬라이드 UI나 장식은 추가하지 않는다.
+- app/globals.css: viewport와 track의 스타일 계약, 카드의 난색/사진 레이어 및 마이크로인터랙션을 분리한다. 기존 NEIS REST/MCP, 전역 GOV 폰트, 원본 21st.dev 파일과 의존성을 변경하지 않는다.
+
+### 가운데 정렬 알고리즘
+viewport는 기존 1600px 최대 폭을 유지한다. track은 width:max-content; min-width:100%; justify-content:center; box-sizing:border-box로 정의한다. 항목의 폭 합과 gap이 viewport보다 작으면 track 폭이 viewport와 같아지고 양쪽에 같은 여백이 발생한다. 넘으면 track이 콘텐츠만큼 커져 첫 카드부터 마지막 카드까지 음수 좌표 없이 접근할 수 있다. 화면에 들어오는 1~N개는 그룹 중심이 일치하며 overflow 상태는 시작 위치에서 수평 스크롤할 수 있게 유지한다. 모든 항목을 좁은 화면에 축소해 억지로 넣지 않는다. 메뉴·대표 메뉴·요일·일자도 중앙 정렬로 변경한다.
+
+### 모션 설계
+- HoverText: Pretendard GOV variable의 실제 font-weight를 평상시 450(메뉴)/550(대표 메뉴)에서 hover 760으로 85ms에 증가, 이탈 시 125ms로 복귀. 다른 줄은 반응하지 않는다. date/day는 700으로 증가한다.
+- 보이지 않는 heavy-weight 의사 요소를 동일한 CSS grid cell에 두어 굵어진 최대 글리프 폭/높이를 먼저 확보한다. 실제 글자만 그려지고 메뉴 행의 높이 재계산 및 인접 행 점프를 줄인다.
+- 사진은 기존 50% shade와 난색 레이어를 유지하며 hover에서 1.025배 확대(480ms). 카드 전체는 3px 미세 상승(240ms), 그림자 260ms, footer press .985 scale. 메뉴는 opacity 200ms / translateY 280ms. 빠른 cubic-bezier(.16,1,.3,1) 곡선을 사용한다. CSS로 구현하여 JS 애니메이션 루프 및 신규 패키지를 만들지 않는다.
+- 실제 fine-pointer/hover에서만 미세 효과를 활성화하고 dragging 중 억제한다. reduced-motion에서는 transform/transition을 제거하되 굵기 변화는 즉시 반영한다.
+- 카드 내부를 두 grid row로 재배치하여 길어진 제목에 footer가 먼저 공간을 확보하고 나머지 메뉴 영역은 min-height:0과 내부 세로 스크롤을 유지한다. 메뉴 텍스트가 지나치게 긴 경우와 실제 대비 수치 검증은 별도 스트레스 테스트가 필요하다.
+- 스크롤 가능한 경우에만 마우스 6px 임계값과 pointer capture를 사용하고 드래그 동안 scroll snap을 끈다. 종료/취소/capture 상실 시 복구한다. 방향키 이동 폭은 실제 track gap을 읽어 모바일 12px/데스크톱 16px 차이를 반영한다. 화면이 꽉 차지 않은 상태에서는 스크롤을 강제하지 않는다.
+
+### 검증 계획과 범위
+기존 테스트 110개 계약을 유지하면서 컴포넌트 조합, 안전한 중앙 정렬, 줄별 weight 예약 및 reduced-motion에 대한 두 Node 테스트를 추가했다. 브라우저 스크립트에 1/2/3/5개 fitting center, 8개 overflow, hover computed weight 450→760→450, 인접 줄 불변, 줄 크기 유지, 드래그, 390px 단일 카드 중앙 및 reduced-motion을 추가했다. 실제 실행 결과는 후속 기록에 별도로 기록한다. 사용자 지시에서 구체적인 weight 값, 시간, easing, 내부 grid 수치, overflow 시작 정책은 정해지지 않아 위 값으로 결정했다. 사진 실연동 및 실제 물리적 터치 검증은 본 개편 범위 밖이다. GitHub Actions를 사용하지 않는다.

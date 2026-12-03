@@ -3,6 +3,13 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Centered composable meal carousel and variable-font motion
+
+- Split the generic centered carousel, independent meal poster, and NEIS data binding into separate components.
+- Center any fitting card group without losing the start of an overflowing track; use the real responsive gap for keyboard scrolling.
+- Center all poster typography and animate each text line's actual variable-font weight independently; reserve bold metrics and respect reduced motion.
+- Preserve the warm gradient and photo/fallback states; expand browser and unit regression coverage. See the [development log](docs/MEAL_POSTER_CAROUSEL_2026-12-03.md#11-후속-개편--가변-항목-중앙-정렬가변-폰트-마이크로인터랙션).
+
 ## 2026-12-03 · Warm meal poster carousel
 
 - Replaced the stacked, rasterized meal gallery with adjacent rounded DOM cards and six warm gradient palettes.
