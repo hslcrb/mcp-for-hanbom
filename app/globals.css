@@ -1,0 +1,13 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "../components";
+@source "./";
+.meal-fan-wrap{grid-column:1/-1;min-width:0;width:min(calc(100vw - 24px),1600px);justify-self:center;}
+.meal-fan-wrap>section{border-radius:24px;}
+.meal-details{grid-column:1/-1;min-width:0;display:grid;gap:10px}
+.meal-details details{padding:16px 20px;border:1px solid var(--border);border-radius:16px;background:var(--pill-surface)}
+.meal-details summary{cursor:pointer;font-weight:600}
+.meal-details .neis-card-list{margin-top:14px}
+.meal-details .neis-card-note{margin-top:10px}
+.rss-status{text-align:center;font-size:13px;opacity:.7}

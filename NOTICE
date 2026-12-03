@@ -17,3 +17,5 @@ Third-party notices:
 
 API credentials, account captures and unpublished records are excluded
 from this repository and all public releases.
+
+- Fan Gallery component source: sajad, 21st.dev (https://21st.dev/@sajad/components/fan-gallery). Original component preserved; separate HANBOM adapter supplies meal data. Third-party terms remain applicable.

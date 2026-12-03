@@ -2,6 +2,10 @@
 
 **현행 구성 안내 (2026-12-03): `data.hanbom.rhee.life`와 추가 별칭 `mcp.hanbom.rhee.life`를 같은 Worker에 연결합니다. 대시보드·REST·MCP는 모두 공개이며, 기존 Cloudflare Access 앱은 비활성 호스트에 보관합니다.** [Access 복구 가이드](ACCESS_SUSPENSION_2026-11-10.md) · [추가 도메인 개발기](MCP_DOMAIN_ALIAS_2026-12-03.md)
 
+## 2026-12-03 Next.js 전환
+
+웹 화면은 Next.js App Router와 OpenNext Cloudflare를 사용한다. 기존 Worker의 MCP·REST 처리는 `worker-next.mjs`에서 기존 `worker.mjs`로 분기한다. `npm run deploy`는 OpenNext 빌드와 배포를 포함한다. 상세: [Next.js 전환 개발기](NEXTJS_MIGRATION_2026-12-03.md).
+
 ## 목표와 실제 연결
 
 **GitHub Actions 없음.** Cloudflare GitHub 통합이 `hslcrb/mcp-for-hanbom` 저장소 `main` 브랜치의 변경을 감지해 빌드·배포합니다.
@@ -32,7 +36,7 @@
 1. GitHub REST Git Data API로 변경 파일의 tree와 commit을 생성하고, 확인한 이전 head를 기준으로 `main` ref를 갱신합니다.
 2. GitHub 연결을 통해 Cloudflare Workers Builds가 `main` 변경을 감지합니다.
 3. `npm run check`로 Node 구문 검사와 전체 테스트를 실행합니다.
-4. `npm run deploy`가 `wrangler deploy`를 실행해 `mcp-for-hanbom` Worker에 배포합니다.
+4. `npm run deploy`가 OpenNext 빌드를 실행한 후 배포하여 `mcp-for-hanbom` Worker에 배포합니다.
 5. 두 Custom Domain은 같은 Worker를 호출하며, 웹·REST·MCP 경로를 동일하게 사용합니다.
 
 Cloudflare Build token은 Cloudflare 계정의 Workers Builds에만 저장하고 값 자체는 GitHub·문서·로그에 복사하지 않습니다. 이전 설정에서 기존 Build token을 재사용했으므로 최소 권한·전용 token 교체를 추후 권장합니다.

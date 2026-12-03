@@ -4,11 +4,32 @@
   "version": "3.0.0",
   "type": "module",
   "scripts": {
-    "check": "node --check worker.mjs && node --test",
-    "deploy": "wrangler deploy",
-    "dev": "wrangler dev"
+    "check": "node --check worker.mjs && node --check worker-next.mjs && node --test test/*.test.mjs",
+    "deploy": "npm run build:cf && opennextjs-cloudflare deploy",
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "build:cf": "opennextjs-cloudflare build",
+    "preview": "npm run build:cf && opennextjs-cloudflare preview"
   },
   "devDependencies": {
-    "wrangler": "4.158.0"
+    "wrangler": "4.158.0",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/postcss": "^4.1.0",
+    "postcss": "^8.5.0",
+    "typescript": "^5.9.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "motion": "^12.23.0",
+    "lucide-react": "^0.468.0",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.3.0",
+    "@opennextjs/cloudflare": "1.20.19"
   }
 }
