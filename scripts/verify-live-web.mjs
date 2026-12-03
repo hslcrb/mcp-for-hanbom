@@ -50,19 +50,22 @@ for(const base of hosts){
   assert.deepEqual(summary.meal_range,week);assert.ok(Array.isArray(summary.sections.meals.items));
   return JSON.stringify({current:now.items.map(x=>x.date),previous:past.items.map(x=>x.date),summary:summary.sections.meals.count});
  });
- await check(base,"NEIS official meal photo mapping",async()=>{
-  const week=schoolWeek(date),d=await json(base,"/api/neis/meals?from="+week.from+"&to="+week.to+"&limit=100");
-  const actual=d.items.filter(x=>x.photo_url);
+ for(const span of [schoolWeek(date),schoolWeek(shiftDate(date,-7))])await check(base,"NEIS official meal photo mapping "+span.from,async()=>{
+  const d=await json(base,"/api/neis/meals?from="+span.from+"&to="+span.to+"&limit=100");
+  const actual=d.items.filter(x=>x.photo_url),official=officialPhotos[span.from];
   assert.ok(d.items.every(x=>["published","not_published","unavailable"].includes(x.photo_status)),"photo metadata missing");
-  if(!officialPhotos||officialPhotos.status!=="ok")return "school source unavailable; photo correspondence not independently verified";
-  const expected=officialPhotos.photos.filter(p=>p.photo_url&&d.items.some(x=>x.date===p.date&&String(x.meal_code)===p.meal_code));
+  if(!official||official.status!=="ok")return "school source unavailable; correspondence NOT verified";
+  const expected=official.photos.filter(p=>p.photo_url&&d.items.some(x=>x.date===p.date&&String(x.meal_code)===p.meal_code));
   assert.deepEqual(actual.map(x=>[x.date,String(x.meal_code),x.photo_url]).sort(),expected.map(x=>[x.date,x.meal_code,x.photo_url]).sort());
   if(base===hosts[0])for(const item of actual){const r=await fetch(item.photo_url,{redirect:"manual",signal:AbortSignal.timeout(10000),headers:{Range:"bytes=0-1023"}});assert.ok(r.status===200||r.status===206,"image HTTP "+r.status);assert.match(r.headers.get("content-type")||"",/^image\//i);await r.body?.cancel();}
-  return JSON.stringify({matches:actual.map(x=>x.date),expected:expected.length});
+  return JSON.stringify({verified:true,meals:d.items.length,matches:actual.map(x=>x.date),expected:expected.length});
+ });
+ await check(base,"NEIS timetable Hanbom pin",async()=>{
+  const d=await json(base,"/api/neis/timetable?date="+date+"&grade=3&className=1");assert.equal(d.school_code,"7531327");assert.equal(d.school,"한봄고등학교");assert.ok(d.items.every(x=>x.date===date&&String(x.grade)==="3"&&String(x.class_name)==="1"));return "periods="+d.items.length;
  });
  await check(base,"RSS notice",async()=>{const d=await json(base,"/api/feed?category=notice&limit=1");assert.ok(Array.isArray(d.items));return "count="+d.items.length;});
  await check(base,"MCP initialize",async()=>{const d=await rpc(base,"initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"hanbom-postdeploy",version:"1"}});assert.equal(d.serverInfo.name,"hanbom-rss-mcp");});
  await check(base,"MCP tools/list",async()=>{const d=await rpc(base,"tools/list",{});assert.equal(d.tools.length,78);assert.equal(new Set(d.tools.map(t=>t.name)).size,78);});
 }
-console.log("LIVE_SUMMARY "+JSON.stringify({checks:hosts.length*(routes.length+10),failures}));
+console.log("LIVE_SUMMARY "+JSON.stringify({checks:hosts.length*(routes.length+12),failures}));
 if(failures)process.exitCode=1;

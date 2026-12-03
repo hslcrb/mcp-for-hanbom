@@ -7,7 +7,7 @@ release is a **feature build-up milestone**, not an end to maintenance.
 
 - Enrich NEIS meals with official school photos matched by date and meal type, excluding placeholder icons.
 - Allow only the observed Hanbom school meal image path; keep text available if source or image loading fails.
-- Current-week integration first; historical photo navigation is being verified separately.
+- Support current and historical weeks through the school's observed date-form contract, validate returned dates and match by meal type; bound monthly source requests to three at a time.
 
 ## 2026-12-03 · Hanbom-only weekly meal queries
 
