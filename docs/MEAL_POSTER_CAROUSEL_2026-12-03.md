@@ -74,3 +74,148 @@ Cloudflare Browser Run으로 `scripts/browser-neis-smoke.mjs`를 배포본에 �
 **총 20/20 통과.** 1440px 데스크톱의 fixture 카드 폭은 259.1875px, 간격 16px이며 8개 카드의 y 좌표가 동일했다. 앞의 다섯 카드가 온전히 동시에 보인다. 실제 운영 사진 데이터는 공급되지 않으므로 사진 기능은 제어된 응답으로 검증했다. 마우스 드래그 및 물리적 모바일 터치 제스처를 별도 자동화하여 검증하지는 않았다. 전역 폰트 코드 계약 및 원본 FanGallery blob 회귀 검사는 전체 Node 테스트에서 통과했다. 별도 실브라우저 typography smoke 요청은 HTTP 429 호출 제한을 받아 이 시점에는 완료되지 않았다. 추가 확인 시 본 기록을 보완한다.
 
 개발기 실측 기록은 별도 REST Git Data API 커밋으로 남긴다. 문서 커밋 역시 기존 main 기반 빌드 트리거의 대상이며, 위 결과는 코드 구현 커밋에 대한 것이다.
+
+## 9. 설계 의사결정 기록 및 변경량 재감사
+
+2026-12-03 후속 개발기 보강. 구현 커밋과 직전 기준 커밋의 GitHub compare 결과 및 현재 main의 실제 소스를 다시 읽었다. 아래는 코드 구현 당시의 판단을 소스 근거로 정리한 회고이며, 새로운 코드 변경이나 신규 브라우저 실험을 의미하지 않는다.
+
+- 기준점: [전역 GOV 적용 완료](https://github.com/hslcrb/mcp-for-hanbom/commit/6ae100c321f109050e797330942633dd82f054f2)
+- 구현: [급식 포스터 캐러셀](https://github.com/hslcrb/mcp-for-hanbom/commit/d6b33bad6b340fec113d69c65be8ea342fa01edc)
+- 최초 실측 증거 기록: [배포·회귀검증 개발기](https://github.com/hslcrb/mcp-for-hanbom/commit/8d5928c6ec34703f3af3eba504fc247e14c0156e)
+- [구현 전체 diff](https://github.com/hslcrb/mcp-for-hanbom/compare/6ae100c321f109050e797330942633dd82f054f2...d6b33bad6b340fec113d69c65be8ea342fa01edc)
+
+변경 파일 11개, 추가 268줄, 삭제 127줄. 아래 수치는 구현 커밋 1건에만 해당하며 이후 문서 수정량은 포함하지 않는다.
+
+| 파일 | 추가 | 삭제 | 역할 |
+| --- | ---: | ---: | --- |
+| `CHANGELOG.md` | 7 | 0 | 변경 이력 |
+| `README.md` | 2 | 3 | 현행 설명 |
+| `app/globals.css` | 28 | 7 | 포스터와 레일 스타일 |
+| `components/meal-gallery.jsx` | 54 | 23 | DOM·상태·이벤트 |
+| `docs/MEAL_POSTER_CAROUSEL_2026-12-03.md` | 43 | 0 | 최초 개발기 |
+| `lib/meal-gallery.mjs` | 34 | 44 | 표시용 데이터 모델 |
+| `scripts/browser-neis-smoke.mjs` | 36 | 25 | 상호작용 검증 |
+| `scripts/browser-typography-smoke.mjs` | 9 | 3 | 실제 폰트 검증 절차 |
+| `test/meal-gallery.test.mjs` | 37 | 0 | 신규 회귀 테스트 |
+| `test/next-migration.test.mjs` | 9 | 7 | 라우팅 및 통합 계약 |
+| `test/typography.test.mjs` | 9 | 15 | 전역 폰트·원본 보존 |
+
+### 9.1 요구사항 추적
+
+| 요구 | 코드상 구현 | 검증 범위 |
+| --- | --- | --- |
+| 사진이 없으면 메뉴를 문자로 읽을 수 있어야 함 | MealPoster의 reveal = !loaded || hovered || focused || expanded | 무사진 fixture 및 실제 주간 급식 |
+| 사진 실패도 같은 레이아웃으로 복구 | img onError, data-photo=error, 사진 노드 제거 | HTTP 404 fixture |
+| 사진이 있다면 큰 이미지와 50% 검정 오버레이 | object-fit:cover, 전체 inset, rgb(0 0 0 / 50%) | 합성 이미지 로드 및 computed background |
+| 하단 난색 그라데이션과 메뉴 공개 | 57%부터 시작하는 warm gradient, footer pointerenter, 메뉴 opacity/translateY | 하단 호버 진입 및 카드 바깥 이탈 |
+| 대표 메뉴와 요일·일자를 크게 | title, date, day 독립 클래스 | 대표 메뉴 및 날짜의 실제 텍스트 |
+| 모든 카드를 일렬로 | flex, overflow-x:auto, scroll snap, 고정 비율 | 8개 카드 bounding rect 및 1440/390px 폭 |
+| 별도 장식 삭제 | 급식 컴포넌트는 rail과 카드만 반환 | 중복 details 없음 |
+| 전역 글꼴 유지 및 요소별 스타일 | 기존 전역 토큰 유지, 크기·굵기·자간 분리 | Node 계약 통과; 별도 실브라우저 폰트 검사는 미완료 |
+
+### 9.2 기존 구조와 새 구조
+
+```text
+이전
+NEIS dishes → SVG 데이터 URI → FontFaceSet 로드 → Canvas PNG
+ → FanGallery → 겹쳐진 카드 + 라벨/태그 + 별도 details
+
+현재
+NEIS REST / 오늘 요약
+ → NeisDashboard.Rows(kind=meals)
+ → MealGallery(items)
+ → mealCard(item,index) / 표시 전용 데이터 모델
+ → MealPoster
+    ├─ 선택적 사진
+    ├─ 50% 검정 오버레이 (로드 성공 시에만)
+    ├─ 부메뉴 목록 (DOM)
+    ├─ 난색 그라데이션
+    └─ 대표 메뉴 + 요일/일자 (DOM)
+```
+
+기존 FanGallery 파일을 삭제하는 대신 급식에서 마운트만 해제했다. 다른 곳에서 재활용하거나 변경 전 상태를 조사할 수 있고, 기존 blob 동일성 테스트도 유지된다. 원본 응답의 dishes를 직접 수정하지 않고 표시 단계에서만 가공하므로 REST/MCP의 원자료 계약과 신규 UI의 표현 정책을 분리할 수 있다. 기존 Canvas 변환을 없애 생성 및 폰트 로딩 대기 단계를 줄였지만, 이번 작업에서는 CPU·메모리·LCP 전후 벤치마크를 측정하지 않았으므로 성능 개선율을 숫자로 주장하지 않는다.
+
+### 9.3 상태 전이 상세
+
+| 사진 입력/이벤트 | data-photo | 메뉴 공개 규칙 | 이미지 |
+| --- | --- | --- | --- |
+| URL 없음 | none | 항상 표시 | 없음 |
+| URL 있음, 로드 대기 | pending | 항상 표시 | 투명 |
+| 로드 성공 | loaded | hovered 또는 focused 또는 expanded | 표시 |
+| 404/디코딩 실패 등 onError | error | 항상 표시 | 노드 제거 |
+| 성공 상태에서 footer 호버 | loaded | hovered=true | 그대로 |
+| 카드 전체에서 포인터 이탈 | loaded | hovered=false, 나머지 플래그에 따름 | 그대로 |
+| 키보드 focus-visible / blur | loaded | focused 변경 | 그대로 |
+| footer 클릭 | loaded | expanded 반전 | 그대로 |
+| footer에서 Escape | loaded | 세 공개 플래그 false | 그대로 |
+
+정확한 구현에서 호버 해제는 하단 버튼 이탈이 아닌 카드 전체 이탈에 연결된다. 이는 상세 메뉴 영역으로 커서를 옮겼을 때 즉시 사라지지 않게 하는 결과를 낳는다. 단, 이는 사용자 시안에 대한 구현상 해석으로, 하단 영역에서 벗어나는 즉시 접히는 동작과는 다르다. 하단 버튼에 키보드 포커스가 있으면 expanded=false여도 focused=true인 동안 공개 상태가 지속될 수 있으므로, Enter 두 번으로 닫히는 토글 계약을 보장한다고 문서화하지 않는다.
+
+### 9.4 시각 스타일 수치 및 구현 정책
+
+| 항목 | 실제 CSS |
+| --- | --- |
+| 포스터 폭 | clamp(220px,18vw,272px) |
+| 포스터 비율 | 307/450 |
+| 카드 간격 | 데스크톱 16px, 600px 이하 12px |
+| 레일 최대 폭 | 1600px |
+| 포스터 배경 | #fff |
+| 상단 메뉴 영역 | inset:8% 7% 42% |
+| 하단 정보 영역 | min-height:35%, padding:0 7% 10% |
+| 그라데이션 | 0~57% transparent → 62% warm 18% → 74% warm 75% → 83~100% warm |
+| 대표 메뉴 | 25~38px, weight 550, tracking -.055em |
+| 요일/일자 | 24~36px, weight 430, tracking -.045em |
+| 일자 숫자 | weight 520, tabular-nums |
+| 부메뉴 | 17~24px, weight 450, line-height 1.27 |
+| 사진 및 오버레이 등장 | opacity 280ms |
+| 메뉴 등장 | opacity 260ms, translateY 320ms |
+| 동작 축소 환경 | transition 제거, 키보드 스크롤 auto |
+
+모바일에서 제목 30px, 날짜 28px, 메뉴 21px로 별도 지정한다. 6개 팔레트 선택은 index % 6으로 결정되며 음식별 색을 분류하거나 사진 색을 분석하는 알고리즘은 아니다. 사용자는 난색 전용을 요구했지만 세부 색상 값, 전환 지점, 반응형 수치는 구현자가 정했다.
+
+### 9.5 데이터 정제 사례와 대표 메뉴 선정의 한계
+
+| 원본 | 화면 표시 |
+| --- | --- |
+| ★ 소갈비찜 (5.6.10.13.) * | 소갈비찜 |
+| 김치 [9] | 김치 |
+| 현미밥(친환경) (1.2) | 현미밥(친환경) |
+| 떡(찹쌀) | 떡(찹쌀) |
+| 오곡밥 (1. 2. 5.) | 오곡밥 |
+
+NFKC → 숫자형 괄호 및 대괄호 제거 → 양끝 장식 기호 제거 → 공백 정리의 순서를 유지한다. 숫자만 있는 괄호가 반드시 알레르기 번호인지 원자료의 의미까지 판별하는 것은 아니므로 수량이 숫자 괄호로 표현된 특수 메뉴도 제거될 가능성이 있다. 원자료에 근거한 알레르기 확인 기능을 식단 카드 자체가 대체하지 않는다.
+
+대표 메뉴 우선순위는 명시적 main_dish 일치 → 대표 후보 정규식 최초 일치 → 일반 반찬·밥·국 등을 제외한 최초 일치 → 첫 메뉴 → 빈 배열이면 '급식'이다. 같은 음식이 중복 등록되면 대표 음식의 해당 인덱스만 제외하고 나머지는 유지한다. 사진 URL 선택은 image_url, photo_url, imageUrl, photoUrl 순으로 검사한다. 허용 스킴/형식 검사만 구현되어 있으며 출처 신뢰성·저작권·원본과의 일치 여부를 증명하지 않는다.
+
+## 10. 운영·유지보수 인계
+
+### 재현 절차
+
+1. 저장소에서 기존 lockfile과 .node-version을 사용해 의존성을 설치한다.
+2. npm run check로 Node 테스트 및 lockfile 검증을 수행한다.
+3. npm run audit:check로 취약점 검사, npm run build:cf로 OpenNext 번들 생성을 확인한다.
+4. 기존 main → Cloudflare Workers Builds 경로에서 배포 결과와 Worker version을 확인한다. GitHub Actions를 추가하지 않는다.
+5. npm run verify:live로 양 도메인의 웹·REST·MCP 초기화 및 도구 목록을 검사한다.
+6. scripts/browser-neis-smoke.mjs와 scripts/browser-typography-smoke.mjs를 별도 Browser Run에서 실행한다. 호출 제한을 받으면 성공으로 간주하지 않고 해당 검증을 미완료로 기록한다.
+7. 실운영 페이지 https://data.hanbom.rhee.life/neis 및 https://mcp.hanbom.rhee.life/neis 의 오늘 요약·일주일·월간·빈 결과를 확인한다.
+
+위 절차는 재현 가이드이며 이번 문서 보강에서 명령을 다시 실행한 것은 아니다. 실제 배포와 기존 검증 증거는 8절에 보존한다.
+
+### 회귀 위험과 후속 작업 목록
+
+| 우선도 | 작업 | 상태 |
+| --- | --- | --- |
+| 높음 | 알레르기 정보의 접근 가능한 별도 경로 재검토. 아코디언 삭제 요구와 식품 안전 정보 제공 간 균형 | 미해결 / UI 변경 별도 승인 필요 |
+| 높음 | 공식 사진 출처·날짜/식사 구분 매칭·권리·CSP 확인 | 사진 연동 미실시 |
+| 중간 | 전역 GOV 실제 폰트 로딩 재검증 | 이전 429, 미완료 |
+| 중간 | 물리적 모바일 터치 및 마우스 드래그 실측 | 미완료 |
+| 중간 | 긴 대표 메뉴의 다중 줄에서 메뉴 영역과 footer 충돌 여부, 팔레트별 텍스트 명암 대비 | 별도 스트레스 테스트 미실시 |
+| 중간 | 하단 키보드 토글과 메뉴 영역 포커스 이동, 화면 낭독기 실사용 검증 | 기본 키보드 공개만 검증 |
+| 낮음 | 모바일 간격 12px인데 키보드 스크롤 step에 16px이 고정된 점, 실제 gap 기반 계산 검토 | 코드 검토에서 발견 |
+| 낮음 | 날짜가 아닌 인덱스 기반 색상 배정으로 조회 범위 변경 시 같은 날짜 색상이 달라질 수 있는 점 | 현재 명시된 구현 선택 |
+
+### 종료 판정 및 범위
+
+구현 커밋의 Node 110/110, 브라우저 20/20, 운영 24/24, 보안 감사 0건과 배포 성공은 이전 실측으로 확인되었다. 모든 브라우저·접근성·사진 실서비스 조건을 전수 검증한 것은 아니다. 이전 개발기는 이력을 보존하고, 본 문서를 급식 카드의 현행 설계 기준으로 사용한다. 이전 [Next.js 전환 개발기](NEXTJS_MIGRATION_2026-12-03.md)와 [전역 GOV 개발기](PRETENDARD_GOV_2026-12-03.md)의 Fan Gallery/Canvas 설명은 당시 구현에 해당한다.
+
+이번 후속 커밋은 개발기만 변경한다. 서비스 코드, 패키지, Secret, 데이터 제공자, Cloudflare 배포 설정을 수정하지 않는다. CONTRIBUTING.md의 문서·API 호환성 및 GitHub Actions 금지 규칙을 유지한다. 기존 main 직접 커밋 흐름에 맞춰 REST API로 문서만 갱신하며, 별도 브랜치나 PR을 생성하지 않는다.
