@@ -19,3 +19,5 @@ API credentials, account captures and unpublished records are excluded
 from this repository and all public releases.
 
 - Fan Gallery component source: sajad, 21st.dev (https://21st.dev/@sajad/components/fan-gallery). Original component preserved; separate HANBOM adapter supplies meal data. Third-party terms remain applicable.
+
+- Marked 18.3.0 (https://github.com/markedjs/marked), MIT license. Used to compile public Markdown development records at build time.

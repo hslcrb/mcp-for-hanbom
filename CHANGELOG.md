@@ -3,6 +3,12 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Editorial development journal
+
+- Introduce /development with date-grouped sticky contents, full Markdown records, shared light/dark/system appearance and global Pretendard GOV.
+- Generate the reader's content and source hashes on every production build; verify every published record against both live hosts.
+- See [implementation journal](docs/DEVELOPMENT_JOURNAL_2026-12-03.md).
+
 ## 2026-12-03 · Two-line meal footer and auto-scrolling text
 
 - Preserve menu-title and date font metrics in two single-line rows; scroll only overflowing labels with soft alpha fades.

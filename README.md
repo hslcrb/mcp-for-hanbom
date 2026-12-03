@@ -1,5 +1,9 @@
 # HANBOM DATA
 
+[개발기 전문](https://data.hanbom.rhee.life/development) · [Markdown 작성 및 빌드 가이드](docs/DEVELOPMENT_JOURNAL_2026-12-03.md)
+
+날짜 접미사가 있는 공개 개발기 `docs/*_YYYY-MM-DD.md`는 빌드 시 자동으로 수집되어 /development의 목차와 본문을 구성합니다. 문서와 생성 결과를 따로 유지하지 않습니다.
+
 **한국 교육 공공데이터를 하나의 웹·REST·MCP로 연결하는 오픈소스 프로젝트.**
 
 [Live Website](https://data.hanbom.rhee.life/) ·

@@ -31,7 +31,8 @@
     "components/**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "open-next.config.ts"
+    "open-next.config.ts",
+    "app/**/*.tsx"
   ],
   "exclude": [
     "node_modules"

@@ -21,7 +21,7 @@ export function RssDashboard({boards,menus}){
   });return()=>controller.abort();
  },[boards]);
  const pill=(id,label,pressed)=><hanbom-pill key={id} selected={pressed?"":undefined}><button className="pill-button" type="button" data-category={id} aria-controls="notices" aria-pressed={pressed} onClick={()=>setActive(id)}>{label}</button></hanbom-pill>;
- return <main aria-label="한봄고등학교 공개 RSS 82개 게시판"><h1>한봄고 홈페이지 공지사항 MCP</h1><ThemeSwitch/><div className="setup-launch"><PillLink href="/mcp-setup" icons={["chatgpt","claude"]}>MCP 설정하기</PillLink><PillLink href="/neis">나이스 교육정보</PillLink><PillLink href="/universities">대학알리미 교육여건</PillLink></div>
+ return <main aria-label="한봄고등학교 공개 RSS 82개 게시판"><h1>한봄고 홈페이지 공지사항 MCP</h1><ThemeSwitch/><div className="setup-launch"><PillLink href="/mcp-setup" icons={["chatgpt","claude"]}>MCP 설정하기</PillLink><PillLink href="/neis">나이스 교육정보</PillLink><PillLink href="/universities">대학알리미 교육여건</PillLink><PillLink href="/development">개발기</PillLink></div>
  <div id="board-navigation" className="board-navigation"><nav className="filters primary" aria-label="상위 메뉴"><div className="pill-layout">{pill("all","전체 보기",active==="all")}{menus.map(m=>pill(m.id,m.label,parent===m.id))}</div></nav>
  {menus.map(m=><nav key={m.id} className="filters subfilters" aria-label={m.label+" 하위 게시판"} data-group={m.id} hidden={parent!==m.id}><div className="pill-layout">{pill(m.id,"전체 보기",active===m.id)}{m.ids.map(id=>pill(id,labels[id],active===id))}</div></nav>)}</div>
  {state.errors.length>0&&<p className="rss-status" role="status">일부 RSS 게시판 조회 실패 ({new Set(state.errors).size}개)</p>}

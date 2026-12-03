@@ -13,3 +13,7 @@ next-env.d.ts
 .dev.vars.*
 !.dev.vars.example
 hanbom-mcp-live-audit.json
+
+# Build-derived journal data and copied public evidence
+/generated/development-journal.json
+/public/development-assets/

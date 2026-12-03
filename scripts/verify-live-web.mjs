@@ -1,11 +1,13 @@
 // No API credentials or upstream payloads are written to the logs.
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const journal=JSON.parse(readFileSync(new URL("../generated/development-journal.json",import.meta.url),"utf8"));
 import {schoolWeek,shiftDate} from "../lib/neis-dates.mjs";
 import {probeSchoolMeals} from "./probe-school-meals.mjs";
 import {FONT_STYLESHEET_URL} from "../ui/typography.mjs";
 const hosts=["https://data.hanbom.rhee.life","https://mcp.hanbom.rhee.life"];
 const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const routes=[["/","한봄고 홈페이지 공지사항 MCP"],["/neis","한봄고 나이스 데이터"],["/universities","대학알리미 교육여건"],["/mcp-setup","HANBOM Data MCP"]];
+const routes=[["/","한봄고 홈페이지 공지사항 MCP"],["/neis","한봄고 나이스 데이터"],["/universities","대학알리미 교육여건"],["/mcp-setup","HANBOM Data MCP"],["/development","한봄 데이터 개발기"]];
 async function request(url,init={}){
  const r=await fetch(url,{...init,redirect:"error",signal:AbortSignal.timeout(25000),headers:{...init.headers,"cache-control":"no-cache"}});
  assert.equal(r.status,200,"HTTP "+r.status+" "+new URL(url).pathname);return r;
@@ -26,14 +28,27 @@ for(const base of hosts){
   // Retry only the version marker, never suppress a persistent mismatch.
   let html="";
   for(let attempt=0;attempt<7;attempt++){
-   html=await(await request(base+path)).text();
-   if(html.includes(FONT_STYLESHEET_URL)&&html.includes("hanbom-global-typography"))break;
-   if(attempt<6){console.log("LIVE_RETRY",new URL(base).hostname,"SSR",path,"new typography marker not visible",attempt+1);await new Promise(resolve=>setTimeout(resolve,2500));}
+   try{html=await(await request(base+path)).text();}catch(e){if(path!=="/development"||attempt===6||!String(e.message).includes("HTTP 404"))throw e;html="";}
+   const fresh=path==="/development"?html.includes('data-journal-source="'+journal.sourceSha256+'"'):path==="/"?html.includes('href="/development"'):true;
+   if(fresh&&html.includes(FONT_STYLESHEET_URL)&&html.includes("hanbom-global-typography"))break;
+   if(attempt<6){console.log("LIVE_RETRY",new URL(base).hostname,"SSR",path,"current release marker not visible",attempt+1);await new Promise(resolve=>setTimeout(resolve,2500));}
   }
   assert.ok(html.includes(heading));assert.ok(html.includes("/_next/static/"),"Next.js scripts missing");
   assert.ok(html.includes(FONT_STYLESHEET_URL),"GOV stylesheet missing after propagation retries");
   assert.ok(html.includes("hanbom-global-typography"),"Global typography missing after propagation retries");
   if(path==="/neis"){assert.match(html,/class="meal-poster meal-poster-skeleton" data-state="loading"/,"Initial meal skeleton missing");assert.match(html,/aria-busy="true"/,"SSR loading state missing");}
+  if(path==="/")assert.ok(html.includes('href="/development"'),"Journal link missing");
+  if(path==="/development"){
+   assert.ok(html.includes('data-journal-source="'+journal.sourceSha256+'"'),"Journal source hash mismatch");
+   assert.ok(html.includes('data-journal-entries="'+journal.entries.length+'"'),"Journal entry count mismatch");
+   for(const entry of journal.entries){
+    assert.ok(html.includes('id="'+entry.id+'"'),"Missing record "+entry.path);
+    assert.ok(html.includes(entry.html),"Journal body mismatch "+entry.path);
+    assert.ok(html.includes('data-source-sha256="'+entry.sourceSha256+'"'),"Entry digest missing "+entry.path);
+   }
+   assert.ok(html.includes('data-theme-choice="light"')&&html.includes('data-theme-choice="dark"')&&html.includes('data-theme-choice="system"'),"Theme switch missing");
+   console.log("JOURNAL_LIVE",new URL(base).hostname,"entries="+journal.entries.length,"sha256="+journal.sourceSha256,"full_body_match=true");
+  }
   const asset=html.match(/<script[^>]+src="([^"]*\/_next\/static\/[^"]+\.js)"/)?.[1];
   assert.ok(asset,"Next.js script reference missing");
   const js=await request(new URL(asset,base).href);

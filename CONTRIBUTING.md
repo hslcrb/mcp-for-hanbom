@@ -34,3 +34,14 @@ Keep provider parsing and UI independent. New MCP tools must be read-only.
 Contributions to this project's source-code modules are licensed under
 Apache License 2.0 (LICENSE). Third-party trademarks, images, fonts and
 original published datasets retain their respective terms.
+
+## Development journal
+
+For implementation changes, add or extend a public dated Markdown record in
+`docs/*_YYYY-MM-DD.md`. Include the reason, implementation, actual problems
+and solutions, verification evidence, and remaining limits. The reader at
+`/development` compiles these records during `npm run build`.
+Do not commit generated JSON, copied assets, credentials or restricted source
+material. Operations-only manuals and files beginning with an explicit
+`<!-- journal:exclude -->` marker are not included. Run `npm run test:journal`
+and `npm run prepare:journal` in addition to the regular checks.
