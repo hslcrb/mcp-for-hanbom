@@ -19,7 +19,7 @@ export function CenteredCarousel({children,label,className=""}){
  }
  function start(e){
   const el=e.currentTarget;
-  if(e.pointerType!=="mouse"||e.button!==0||el.scrollWidth<=el.clientWidth+1||e.target.closest("button,a,input,select,textarea"))return;
+  if(e.pointerType!=="mouse"||e.button!==0||el.scrollWidth<=el.clientWidth+1||e.target.closest('button,a,input,select,textarea,[data-inline-scroll="true"]'))return;
   drag.current={id:e.pointerId,x:e.clientX,left:el.scrollLeft,moved:false};
  }
  function move(e){

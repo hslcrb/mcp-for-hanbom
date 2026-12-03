@@ -54,8 +54,8 @@ test("reusable variable weight and scale text reserves glyphs and respects reduc
  assert.match(hover,/export function HoverText/);assert.match(hover,/data-text=\{text\}/);
  assert.match(hover,/hoverWeight=760,hoverScale=1\.06/);
  assert.match(source,/<li key=\{index\}><HoverText>\{dish\}<\/HoverText>/);
- assert.match(source,/<HoverText className="meal-poster-title"/);
- assert.match(source,/<HoverText hoverWeight=\{700\}/);
+ assert.match(source,/<AutoScrollText className="meal-poster-title"/);
+ assert.match(source,/<AutoScrollText hoverWeight=\{700\}/);
  assert.match(css,/\.hover-text::before\{[^}]*visibility:hidden;[^}]*font-size:calc\(1em \* var\(--hover-text-scale\)\);[^}]*font-weight:var\(--hover-text-weight\)/);
  assert.match(css,/\.hover-text:hover \.hover-text-value\{font-weight:var\(--hover-text-weight\);transform:scale\(var\(--hover-text-scale\)\);transition-duration:85ms,120ms/);
  assert.match(css,/\.meal-poster-footer\{[^}]*align-items:center/);

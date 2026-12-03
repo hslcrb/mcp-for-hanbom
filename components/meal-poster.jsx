@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import {HoverText} from "./ui/hover-text.jsx";
+import {AutoScrollText} from "./ui/auto-scroll-text.jsx";
 import {SkeletonLine} from "./ui/loading-skeleton.jsx";
 import {mealDate} from "../lib/meal-gallery.mjs";
 
@@ -20,8 +21,8 @@ export function MealPoster({card}){
   </div>
   <div className="meal-poster-gradient" aria-hidden="true"/>
   <div className="meal-poster-footer">
-   <HoverText className="meal-poster-title">{card.title}</HoverText>
-   <time className="meal-poster-date" dateTime={card.full||undefined}><HoverText hoverWeight={700}>{dateLabel(card)}</HoverText></time>
+   <AutoScrollText className="meal-poster-title">{card.title}</AutoScrollText>
+   <time className="meal-poster-date" dateTime={card.full||undefined}><AutoScrollText hoverWeight={700}>{dateLabel(card)}</AutoScrollText></time>
   </div>
  </article>;
 }

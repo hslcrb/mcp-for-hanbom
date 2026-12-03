@@ -23,6 +23,15 @@
  .hover-text:hover .hover-text-value{font-weight:var(--hover-text-weight);transform:scale(var(--hover-text-scale));transition-duration:85ms,120ms;}
  .centered-carousel[data-dragging="true"] .hover-text-value{font-weight:inherit;transform:none;}
 }
+/* Overflow-only single-line label. Fade the text, not the warm card. */
+.auto-scroll-text{--inline-fade:14px;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;white-space:nowrap;text-align:center;scroll-behavior:auto;touch-action:pan-x pan-y;}
+.auto-scroll-text::-webkit-scrollbar{display:none;}
+.auto-scroll-text-track{display:flex;justify-content:center;align-items:center;width:max-content;min-width:100%;box-sizing:border-box;padding:.08em var(--inline-fade);}
+.auto-scroll-text-label.hover-text{grid-template-columns:max-content;max-width:none;white-space:nowrap;overflow-wrap:normal;word-break:normal;flex:none;}
+.auto-scroll-text-label.hover-text::before,.auto-scroll-text-label .hover-text-value{white-space:nowrap;overflow-wrap:normal;word-break:normal;max-width:none;}
+.auto-scroll-text[data-inline-scroll="true"]{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--inline-fade),#000 calc(100% - var(--inline-fade)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--inline-fade),#000 calc(100% - var(--inline-fade)),transparent);cursor:grab;}
+.auto-scroll-text[data-inline-scroll="true"]:active{cursor:grabbing;}
+.auto-scroll-text:focus-visible{outline:2px solid currentColor;outline-offset:-2px;border-radius:4px;}
 /* Shared loading states: no fake menu names, no blank result replacement. */
 .loading-skeleton{display:block;position:relative;width:var(--skeleton-width,100%);max-width:100%;height:var(--skeleton-height,1em);min-width:0;border-radius:999px;background:var(--skeleton-fill,color-mix(in srgb,var(--ink) 11%,transparent));overflow:hidden;isolation:isolate;}
 .loading-skeleton::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--skeleton-shine,color-mix(in srgb,var(--ink) 13%,transparent)),transparent);transform:translateX(-110%);animation:loading-shimmer 1.35s ease-in-out infinite;}
@@ -52,14 +61,15 @@
 .meal-poster-menu li{display:flex;justify-content:center;min-width:0;max-width:100%;padding:0;margin:0;font:inherit;letter-spacing:inherit;line-height:inherit;word-break:keep-all;overflow-wrap:anywhere;}
 .meal-poster[data-photo="loaded"] .meal-poster-menu{color:#fff;text-shadow:0 1px 3px rgb(0 0 0 / 90%),0 0 8px rgb(0 0 0 / 52%);}
 .meal-poster-footer{position:relative;grid-column:1;grid-row:2;z-index:4;box-sizing:border-box;min-height:clamp(124px,9.4vw,156px);width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:12px 7% 10%;margin:0;color:#fff;text-align:center;white-space:normal;}
-.meal-poster-title{font-size:clamp(25px,2.25vw,38px);line-height:1.15;font-weight:550;letter-spacing:-.055em;overflow-wrap:anywhere;text-shadow:0 2px 6px rgb(0 0 0 / 18%);}
-.meal-poster-date{font-size:clamp(24px,2.1vw,36px);line-height:1.16;font-weight:430;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.meal-poster-title{font-size:clamp(25px,2.25vw,38px);line-height:1.15;font-weight:550;letter-spacing:-.055em;white-space:nowrap;text-shadow:0 2px 6px rgb(0 0 0 / 18%);}
+.meal-poster-date{font-size:clamp(24px,2.1vw,36px);line-height:1.16;font-weight:430;letter-spacing:-.045em;white-space:nowrap;font-variant-numeric:tabular-nums;width:100%;min-width:0;}
 .meal-poster[data-state="ready"] .meal-poster-menu,.meal-poster[data-state="ready"] .meal-poster-footer{animation:meal-content-enter 220ms var(--meal-ease) both;}
 @keyframes meal-content-enter{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .meal-poster-skeleton .meal-poster-menu{--skeleton-fill:rgb(0 0 0 / 9%);--skeleton-shine:rgb(0 0 0 / 7%);}
 .meal-skeleton-lines{display:grid;gap:13px;justify-items:center;font-size:clamp(17px,1.5vw,24px);}
 .meal-poster-skeleton .meal-poster-footer{--skeleton-fill:rgb(255 255 255 / 22%);--skeleton-shine:rgb(255 255 255 / 38%);}
-.meal-skeleton-title{font-size:clamp(25px,2.25vw,38px);}
+.meal-skeleton-title{font-size:clamp(25px,2.25vw,38px);min-height:calc(1.15em * 1.06 + .16em);}
+.meal-poster-skeleton .meal-poster-date{padding-block:.11em;}
 @media(hover:hover) and (pointer:fine){
  .centered-carousel:not([data-dragging]) .meal-poster[data-state="ready"]:hover{transform:translateY(-3px);box-shadow:0 5px 12px rgb(0 0 0 / 12%);}
  .centered-carousel:not([data-dragging]) .meal-poster[data-state="ready"]:hover .meal-poster-photo{transform:scale(1.025);}

@@ -3,6 +3,12 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Two-line meal footer and auto-scrolling text
+
+- Preserve menu-title and date font metrics in two single-line rows; scroll only overflowing labels with soft alpha fades.
+- Add reusable AutoScrollText composed with HoverText, reversible timed motion, manual input and reduced-motion handling.
+- Preserve the main gallery, loading skeletons and always-visible side dishes; see the [development log](docs/NEIS_LOADING_ALWAYS_VISIBLE_2026-12-03.md).
+
 ## 2026-12-03 · Persistent NEIS loading layout and readable meal posters
 
 - Render range-aware meal skeletons, summary cards and other result shapes before data arrives; retain matching data during refresh.
