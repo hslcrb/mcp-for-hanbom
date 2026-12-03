@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {FONT_FAMILY,FONT_STYLESHEET_URL,TYPOGRAPHY_STYLES,LEGACY_TYPOGRAPHY_STYLES} from "../ui/typography.mjs";
+import {SITE_STYLES} from "../ui/site-styles.mjs";
+import {NEIS_STYLES} from "../ui/neis-styles.mjs";
+import {UNIVERSITY_STYLES} from "../ui/university-styles.mjs";
+import {SETUP_STYLES} from "../ui/mcp-setup-styles.mjs";
+import {mealCard,loadMealFonts,renderMealCard} from "../lib/meal-gallery.mjs";
+import {createHash} from "node:crypto";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+test("one global exact GOV font stack and versioned official font CSS",()=>{
+ assert.equal(FONT_FAMILY,"\"Pretendard GOV Variable\", \"Pretendard GOV\", -apple-system, BlinkMacSystemFont, system-ui, Roboto, \"Helvetica Neue\", \"Segoe UI\", \"Apple SD Gothic Neo\", \"Noto Sans KR\", \"Malgun Gothic\", \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", sans-serif");
+ assert.equal(FONT_STYLESHEET_URL,"https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-gov-dynamic-subset.min.css");
+ assert.ok(TYPOGRAPHY_STYLES.includes(FONT_FAMILY));
+ assert.match(TYPOGRAPHY_STYLES,/font-family:var\(--hanbom-font-family\)!important/);
+ assert.ok(SITE_STYLES.startsWith(LEGACY_TYPOGRAPHY_STYLES));
+ const css=[SITE_STYLES,NEIS_STYLES,UNIVERSITY_STYLES,SETUP_STYLES].join("");
+ assert.doesNotMatch(css,/BMJUA|Juache|"Pretendard Variable"|ui-monospace|Consolas/);
+ assert.match(read("app/layout.jsx"),/<GlobalTypography\/>/);
+ assert.match(read("components/global-typography.jsx"),/FONT_STYLESHEET_URL/);
+ assert.match(read("app/globals.css"),/--font-serif: var\(--hanbom-font-family\)/);
+});
+test("original 21st.dev gallery bytes remain unchanged",()=>{
+ const buf=readFileSync(new URL("../components/ui/fan-gallery.tsx",import.meta.url));
+ const hash=createHash("sha1").update("blob "+buf.length+"\0").update(buf).digest("hex");
+ assert.equal(hash,"53ed67198557e6f8a5bda9f09f78ae7038267b12");
+});
+test("meal card fallback and canvas share the central font token",async()=>{
+ const item={date:"2026-12-03",meal_type:"중식",dishes:["김치"],calories:"910 Kcal"};
+ const svg=decodeURIComponent(mealCard(item).src.split(",")[1]);
+ assert.ok(svg.includes("Pretendard GOV Variable"));
+ const loaded=[],fonts=[];
+ const ctx={scale(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},set font(v){fonts.push(v);}};
+ const doc={fonts:{async load(spec,chars){loaded.push({spec,chars});return [{status:"loaded"}];}},createElement(){return {getContext:()=>ctx,toDataURL:()=>"data:image/png;base64,AAAA"};}};
+ assert.equal(await loadMealFonts([item],doc),true);
+ assert.equal(loaded.length,2);assert.ok(loaded.every(x=>x.chars.includes("김")));
+ const card=renderMealCard(item,0,doc);assert.match(card.src,/^data:image\/png;/);
+ assert.ok(fonts.length>0&&fonts.every(x=>x.endsWith(FONT_FAMILY)));
+ assert.deepEqual(card.tags,mealCard(item).tags);
+ assert.equal(await loadMealFonts([item],{}),false);
+ assert.equal(renderMealCard(item,0,{}).src,mealCard(item).src);
+});

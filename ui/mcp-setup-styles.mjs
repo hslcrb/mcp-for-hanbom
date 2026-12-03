@@ -3,7 +3,7 @@ export const SETUP_STYLES=String.raw`
 .setup-page{display:grid;grid-template-columns:minmax(0,1fr);width:min(1100px,calc(100% - 40px));padding-top:112px}
 .setup-return{position:absolute;top:22px;left:0}
 .setup-hero{text-align:center;display:grid;justify-items:center;gap:13px;margin-bottom:42px}
-.setup-eyebrow{font:600 12px/1.4 "Pretendard Variable","Pretendard",sans-serif;letter-spacing:.18em;color:var(--ink);opacity:.6;margin:0}
+.setup-eyebrow{font:600 12px/1.4 var(--hanbom-font-family);letter-spacing:.18em;color:var(--ink);opacity:.6;margin:0}
 .setup-page h1{font-size:clamp(38px,5vw,54px);margin:0}
 .setup-lede{max-width:650px;color:var(--ink);opacity:.72;font-size:16px;line-height:1.8;margin:0;word-break:keep-all}
 .setup-facts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}
@@ -15,8 +15,8 @@ export const SETUP_STYLES=String.raw`
 .setup-field{min-width:0;display:grid;gap:7px}
 .setup-field-label{color:var(--ink);opacity:.7;font-size:12px;font-weight:550}
 .setup-field-box{display:flex;align-items:center;gap:10px;min-width:0;min-height:48px;border:1px solid var(--border);border-radius:14px;background:var(--paper);padding:5px 6px 5px 14px}
-.setup-field-value{min-width:0;flex:1;overflow-wrap:anywhere;color:var(--ink);font:500 14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
-.copy-button{border:1px solid var(--border);background:var(--pill-surface);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:36px;cursor:pointer;font:600 13px/1.2 "Pretendard Variable","Pretendard",sans-serif;white-space:nowrap}
+.setup-field-value{min-width:0;flex:1;overflow-wrap:anywhere;color:var(--ink);font:500 14px/1.5 var(--hanbom-font-family)}
+.copy-button{border:1px solid var(--border);background:var(--pill-surface);color:var(--ink);border-radius:10px;padding:9px 12px;min-height:36px;cursor:pointer;font:600 13px/1.2 var(--hanbom-font-family);white-space:nowrap}
 .copy-button:hover{filter:none;transform:none}
 .copy-button:focus-visible,.guide-link:focus-visible{outline:2px solid var(--focus-color);outline-offset:3px}
 .setup-secondary{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:13px;color:var(--ink);opacity:.72}
@@ -30,7 +30,7 @@ export const SETUP_STYLES=String.raw`
 .guide-description{font-size:14px;line-height:1.7;color:var(--ink);opacity:.76;margin:0;word-break:keep-all}
 .guide-steps{list-style:none!important;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0;padding:0;max-width:none}
 .guide-steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:13px;align-items:start;text-align:left;letter-spacing:normal;font-size:14px;line-height:1.75;word-break:keep-all}
-.step-number{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:10px;border:1px solid var(--border);font:600 12px/1 "Pretendard Variable","Pretendard",sans-serif;color:var(--ink)}
+.step-number{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;border-radius:10px;border:1px solid var(--border);font:600 12px/1 var(--hanbom-font-family);color:var(--ink)}
 .step-body{min-width:0}
 .guide-card strong{font-weight:700;color:var(--ink)}
 .guide-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:auto;padding-top:5px}

@@ -157,7 +157,7 @@ test("HTML has grouped department filters, pristine white, and source-safe list 
  assert.equal(res.status,200);
  const html=await res.text();
  assert.match(html,/<h1>한봄고 홈페이지 공지사항 MCP<\/h1>/);
- assert.match(html,/font-family:'Juache'/);
+ assert.match(html,/--hanbom-font-family: "Pretendard GOV Variable"/);
  assert.match(html,/html,body\{min-height:100%;background:#fff\}/);
  assert.match(html,/data-group="features"/);
  assert.match(html,/data-group="curriculum"/);

@@ -171,12 +171,12 @@ test("one failed source and one empty source do not erase other entries within i
  },{fails:[BOARD_CATALOG[0].id],emptyIds:[BOARD_CATALOG[1].id]});
 });
 
-test("homepage keeps minimal Juache design with all 23 menus and 82 sub-board controls",async()=>{
+test("homepage keeps global GOV typography and minimal design with all 23 menus and 82 sub-board controls",async()=>{
  const r=await worker.fetch(new Request(BASE+"/"),{},{});
  assert.equal(r.status,200);
  const html=await r.text();
  assert.match(html,/<h1>한봄고 홈페이지 공지사항 MCP<\/h1>/);
- assert.match(html,/font-family: 'Juache'/);
+ assert.match(html,/--hanbom-font-family: "Pretendard GOV Variable"/);
  assert.match(html,/html,body\{min-height:100%;background:#fff\}/);
  assert.equal((html.match(/data-group="/g)||[]).length,23);
  assert.equal((html.match(/data-category="/g)||[]).length,129);

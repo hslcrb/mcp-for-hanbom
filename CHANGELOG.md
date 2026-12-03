@@ -3,6 +3,13 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Global Pretendard GOV typography
+
+- Added a single global typography component and exact GOV font stack for all four pages, controls, headings, URL labels and third-party font utilities.
+- Replaced Juache and mixed font stacks; preserved original Fan Gallery bytes.
+- Added font-aware meal-card Canvas rendering with SVG fallback, pinned official dynamic-subset CSS and typography regression tests.
+- See the [typography development log](docs/PRETENDARD_GOV_2026-12-03.md).
+
 ## 2026-12-03 · Build reproducibility, operational checks and security hardening
 
 - Committed npm lockfile v3 and pinned Node/npm toolchain; restored build and dependency caching.

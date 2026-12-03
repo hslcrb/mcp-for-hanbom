@@ -2,7 +2,7 @@ export const UNIVERSITY_STYLES=String.raw`
 .university-page{width:min(1120px,calc(100% - 36px));padding-top:113px;display:grid;grid-template-columns:minmax(0,1fr)}
 .university-back{position:absolute;top:23px;left:0}
 .university-hero{text-align:center;display:grid;justify-items:center;gap:14px;margin-bottom:36px}
-.university-eyebrow{font:650 12px/1.4 "Pretendard Variable","Pretendard",sans-serif;letter-spacing:.16em;opacity:.57;margin:0}
+.university-eyebrow{font:650 12px/1.4 var(--hanbom-font-family);letter-spacing:.16em;opacity:.57;margin:0}
 .university-page h1{font-size:clamp(32px,4.4vw,51px);margin:0}
 .university-intro{font-size:15px;line-height:1.85;max-width:660px;margin:0;opacity:.76;word-break:keep-all}
 .university-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -10,16 +10,16 @@ export const UNIVERSITY_STYLES=String.raw`
 .university-console{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--border);border-radius:28px;background:var(--pill-surface);padding:clamp(18px,3vw,28px);gap:23px}
 .university-subtitle{font-size:18px;font-weight:650;letter-spacing:-.025em;margin:0}
 .university-scopes{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:9px}
-.university-scopes button{appearance:none;border:1px solid var(--border);border-radius:999px;background:var(--paper);color:var(--ink);padding:10px 19px;min-height:43px;font:600 14px/1.3 "Pretendard Variable","Pretendard",sans-serif;cursor:pointer}
+.university-scopes button{appearance:none;border:1px solid var(--border);border-radius:999px;background:var(--paper);color:var(--ink);padding:10px 19px;min-height:43px;font:600 14px/1.3 var(--hanbom-font-family);cursor:pointer}
 .university-scopes button[aria-pressed="true"]{background:var(--active-bg);color:var(--active-ink);border-color:var(--active-bg)}
 .university-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .university-field{display:grid;gap:8px;min-width:0}
 .university-field[hidden]{display:none!important}
 .university-field label{font-size:13px;font-weight:650}
-.university-field input,.university-field select{background:var(--paper);color:var(--ink);border:1px solid var(--border);border-radius:13px;padding:12px 13px;width:100%;min-width:0;min-height:45px;font:500 14px/1.4 "Pretendard Variable","Pretendard",sans-serif}
+.university-field input,.university-field select{background:var(--paper);color:var(--ink);border:1px solid var(--border);border-radius:13px;padding:12px 13px;width:100%;min-width:0;min-height:45px;font:500 14px/1.4 var(--hanbom-font-family)}
 .university-field small{font-size:12px;opacity:.65;line-height:1.6}
 .university-actions{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.university-run{appearance:none;background:var(--active-bg);color:var(--active-ink);border:1px solid var(--active-bg);border-radius:13px;min-height:46px;padding:10px 26px;font:650 14px/1.4 "Pretendard Variable","Pretendard",sans-serif;cursor:pointer}
+.university-run{appearance:none;background:var(--active-bg);color:var(--active-ink);border:1px solid var(--active-bg);border-radius:13px;min-height:46px;padding:10px 26px;font:650 14px/1.4 var(--hanbom-font-family);cursor:pointer}
 .university-control-note{max-width:520px;font-size:12px;opacity:.7;line-height:1.7;margin:0}
 .university-status{text-align:center;min-height:24px;margin:27px auto 19px;font-size:14px;line-height:1.65;opacity:.8}
 .university-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}

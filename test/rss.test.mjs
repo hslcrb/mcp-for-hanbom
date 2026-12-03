@@ -41,7 +41,7 @@ test("public REST and MCP tool registry remain intact",async()=>{
   assert.equal(new Set(names).size,78);
 });
 
-test("Juache heading loads CDN font while preserving the white list and CSP", async()=>{
+test("Global Pretendard GOV typography loads pinned CDN CSS while preserving the white list and CSP", async()=>{
   const response=await worker.fetch(new Request("https://data.hanbom.rhee.life/",{
     headers:{"cf-access-jwt-assertion":"test-access-header"}
   }),{},{});
@@ -49,11 +49,11 @@ test("Juache heading loads CDN font while preserving the white list and CSP", as
   const html=await response.text();
   assert.equal((html.match(/<h1>/g)||[]).length,1);
   assert.match(html,/<h1>한봄고 홈페이지 공지사항 MCP<\/h1>/);
-  assert.match(html,/@font-face\s*\{/);
-  assert.match(html,/font-family: 'Juache'/);
-  assert.match(html,/https:\/\/cdn\.jsdelivr\.net\/gh\/projectnoonnu\/noonfonts_one@1\.0\/BMJUA\.woff/);
-  assert.match(html,/h1\{[^}]*font-family:'Juache',sans-serif;[^}]*text-align:center/);
-  assert.match(html,/font-display: swap;/);
+  assert.match(html,/--hanbom-font-family: "Pretendard GOV Variable", "Pretendard GOV"/);
+  assert.match(html,/pretendardvariable-gov-dynamic-subset\.min\.css/);
+  assert.match(html,/h1\{[^}]*text-align:center/);
+  assert.doesNotMatch(html,/BMJUA\.woff|font-family:\s*'Juache'/);
+  assert.match(response.headers.get("content-security-policy"),/style-src 'unsafe-inline' https:\/\/cdn\.jsdelivr\.net/);
   assert.match(html,/html,body\{min-height:100%;background:#fff\}/);
   assert.match(response.headers.get("content-security-policy"),/font-src https:\/\/cdn\.jsdelivr\.net/);
 });

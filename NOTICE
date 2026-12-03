@@ -13,7 +13,7 @@ Third-party notices:
 - ChatGPT and Claude SVG logos and names belong to their respective
   trademark holders; the project does not imply endorsement, and Apache 2.0
   does not convey trademark permissions.
-- The Juache font is served by an independent CDN under its own font terms.
+- Pretendard GOV v1.3.9, orioncactus (https://github.com/orioncactus/pretendard), SIL Open Font License 1.1. Official dynamic-subset CSS and fonts are served through the pinned jsDelivr CDN. Upstream license: https://github.com/orioncactus/pretendard/blob/v1.3.9/packages/pretendard-gov/dist/LICENSE.txt.
 
 API credentials, account captures and unpublished records are excluded
 from this repository and all public releases.

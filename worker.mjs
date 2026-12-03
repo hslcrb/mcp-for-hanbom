@@ -270,7 +270,7 @@ export default{async fetch(request,env,ctx){
   return new Response(request.method==="HEAD"?null:renderNeisPage(),{headers:{
    "content-type":"text/html; charset=utf-8","cache-control":"no-store",
    "x-content-type-options":"nosniff",
-   "content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+   "content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   }});
  }
  if(Object.hasOwn(NEIS_API_PATHS,path))return handleNeisApi(request,env,ctx);
@@ -278,7 +278,7 @@ export default{async fetch(request,env,ctx){
   if(!["GET","HEAD"].includes(request.method))return json({error:"Method not allowed"},405);
   return new Response(request.method==="HEAD"?null:renderUniversityPage(),{headers:{
    "content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff",
-   "content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+   "content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   }});
  }
  if(Object.hasOwn(UNIVERSITY_API_PATHS,path))return handleUniversityApi(request,env,ctx);
@@ -286,7 +286,7 @@ export default{async fetch(request,env,ctx){
   if(!["GET","HEAD"].includes(request.method))return json({error:"Method not allowed"},405);
   return new Response(request.method==="HEAD"?null:renderMcpSetupPage(),{headers:{
    "content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff",
-   "content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+   "content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
   }});
  }
  if(path.startsWith("/assets/logos/")){
@@ -338,5 +338,5 @@ export default{async fetch(request,env,ctx){
  // Cloudflare Access intentionally paused; archived Zero Trust applications remain available for restoration.
  // if(!request.headers.get("cf-access-jwt-assertion"))return json({error:"Dashboard requires Cloudflare Access"},401);
  return new Response(request.method==="HEAD"?null:page,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store",
-  "x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
+  "x-content-type-options":"nosniff","content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self'; font-src https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}});
 }};

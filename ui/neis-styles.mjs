@@ -9,7 +9,7 @@ export const NEIS_STYLES=String.raw`
 .neis-tags{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:3px}
 .neis-tag{display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--pill-surface);border-radius:999px;padding:7px 12px;font-size:12px}
 .neis-tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 26px}
-.neis-tabs button{appearance:none;border:1px solid var(--border);background:var(--pill-surface);color:var(--ink);border-radius:999px;padding:11px 19px;font:550 14px/1.3 "Pretendard Variable","Pretendard",sans-serif;cursor:pointer;min-height:44px}
+.neis-tabs button{appearance:none;border:1px solid var(--border);background:var(--pill-surface);color:var(--ink);border-radius:999px;padding:11px 19px;font:550 14px/1.3 var(--hanbom-font-family);cursor:pointer;min-height:44px}
 .neis-tabs button[aria-pressed=true]{background:var(--active-bg);color:var(--active-ink);border-color:var(--active-bg)}
 .neis-tabs button:hover{filter:none;box-shadow:none;transform:none}
 .neis-tabs button:focus-visible,.neis-go:focus-visible,.neis-page input:focus-visible,.neis-page select:focus-visible{outline:2px solid var(--focus-color);outline-offset:3px}
@@ -18,8 +18,8 @@ export const NEIS_STYLES=String.raw`
 .neis-field{display:grid;gap:7px;min-width:0;flex:0 1 170px}
 .neis-field[hidden]{display:none!important}
 .neis-field label{font-size:12px;font-weight:650;opacity:.68}
-.neis-field input,.neis-field select{width:100%;min-height:43px;min-width:0;border:1px solid var(--border);background:var(--paper);border-radius:12px;color:var(--ink);padding:8px 11px;font:500 14px/1.4 "Pretendard Variable","Pretendard",sans-serif;color-scheme:inherit}
-.neis-go{appearance:none;border:1px solid var(--active-bg);border-radius:12px;min-height:43px;padding:9px 23px;background:var(--active-bg);color:var(--active-ink);font:650 14px/1.2 "Pretendard Variable","Pretendard",sans-serif;cursor:pointer}
+.neis-field input,.neis-field select{width:100%;min-height:43px;min-width:0;border:1px solid var(--border);background:var(--paper);border-radius:12px;color:var(--ink);padding:8px 11px;font:500 14px/1.4 var(--hanbom-font-family);color-scheme:inherit}
+.neis-go{appearance:none;border:1px solid var(--active-bg);border-radius:12px;min-height:43px;padding:9px 23px;background:var(--active-bg);color:var(--active-ink);font:650 14px/1.2 var(--hanbom-font-family);cursor:pointer}
 .neis-status{min-height:24px;text-align:center;font-size:13px;line-height:1.65;opacity:.74;margin:0 0 20px}
 .neis-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:0;padding:0}
 .neis-card{display:grid;align-content:start;gap:12px;padding:23px;min-width:0;border-radius:24px;background:var(--pill-surface);border:1px solid var(--border);word-break:keep-all}

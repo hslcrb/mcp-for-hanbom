@@ -1,5 +1,6 @@
 // No API credentials or upstream payloads are written to the logs.
 import assert from "node:assert/strict";
+import {FONT_STYLESHEET_URL} from "../ui/typography.mjs";
 const hosts=["https://data.hanbom.rhee.life","https://mcp.hanbom.rhee.life"];
 const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const routes=[["/","한봄고 홈페이지 공지사항 MCP"],["/neis","한봄고 나이스 데이터"],["/universities","대학알리미 교육여건"],["/mcp-setup","HANBOM Data MCP"]];
@@ -20,6 +21,8 @@ for(const base of hosts){
  for(const [path,heading] of routes)await check(base,"SSR "+path,async()=>{
   const r=await request(base+path),html=await r.text();
   assert.ok(html.includes(heading));assert.ok(html.includes("/_next/static/"),"Next.js scripts missing");
+  assert.ok(html.includes(FONT_STYLESHEET_URL),"GOV stylesheet missing");
+  assert.ok(html.includes("hanbom-global-typography"),"Global typography missing");
   const asset=html.match(/<script[^>]+src="([^"]*\/_next\/static\/[^"]+\.js)"/)?.[1];
   assert.ok(asset,"Next.js script reference missing");
   const js=await request(new URL(asset,base).href);

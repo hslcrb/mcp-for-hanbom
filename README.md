@@ -31,6 +31,8 @@ the Korean Council for University Education or the AI vendors.
 | 대학알리미 교육여건 | [University dashboard](https://data.hanbom.rhee.life/universities) | Six indicators, university-by-university and regional statistics (12 operations) |
 | MCP connection | [ChatGPT / Claude guide](https://mcp.hanbom.rhee.life/mcp-setup) | Public, stateless, read-only remote MCP |
 
+The web interface uses one global Pretendard GOV variable font stack (v1.3.9, dynamic subset) across all pages, native controls and meal-card artwork. See the [typography development log](docs/PRETENDARD_GOV_2026-12-03.md).
+
 The web interface is responsive and supports system/light/dark themes,
 accessible native buttons, reusable pill components and keyboard navigation.
 
