@@ -216,3 +216,44 @@ Cloudflare SDK 4.5.0 → formdata-node 4.4.1 → node-domexception 1.0.0의 upst
 브라우저 회귀 검증을 재현할 수 있도록 scripts/browser-neis-smoke.mjs에 Browser Run Playwright 시나리오를 추가했다. 실제 급식 데이터 및 명시적인 빈 응답 fixture를 구분한다. 방학 기간 주간 데이터가 비어 있으면 실데이터 조작 검증을 수업일에 다시 수행해야 한다. Fan Gallery 원본 blob은 최초와 동일함을 재확인했다.
 
 최종 보안 패치 커밋의 npm clean-install, 배포 전 감사 게이트 및 운영 실응답은 다음 실측 기록에서 확인한다.
+
+
+### 11.5 최종 프로덕션 검증 및 종료 기록
+
+**2026-12-03 20:29:59 KST**, 보안 패치 구현 커밋의 Workers Builds가 성공 상태로 종료되었다.
+
+| 항목 | 최종 실측 |
+| --- | --- |
+| 보안 패치 구현 커밋 | [`48a974e5b91ea3ba8efaef33c4b79f70cd18a3cb`](https://github.com/hslcrb/mcp-for-hanbom/commit/48a974e5b91ea3ba8efaef33c4b79f70cd18a3cb) |
+| Workers Builds ID | `f87ebaf4-b201-4b67-ad14-4c371c59641d` |
+| 빌드 상태 | stopped / success |
+| npm clean-install | 성공, found 0 vulnerabilities |
+| lockfile 검사 | LOCK_OK, v3 / 472개 항목 |
+| Node 회귀 테스트 | 102/102, 실패 0 |
+| 배포 전 보안 게이트 | info 0, low 0, moderate 0, high 0, critical 0 |
+| Next.js / TypeScript / OpenNext | 성공 |
+| 운영 Worker version | `f958beca-424e-4b90-aab0-31ec80c3c0f4` |
+| 배포 비율 | 100% |
+| 배포 후 HTTP/MCP | 24/24, 실패 0 |
+| 브라우저 회귀 시나리오 | 13/13, pageerror 0 (최종 배포 후 재실행) |
+| 필수 Secret 경고 | 0건 |
+| 운영 Secret | 기존 5개 이름 보존 (값 미조회) |
+| 의존성 및 빌드 캐시 | 업로드 성공 |
+
+브라우저 회귀 스크립트 자체를 GitHub에서 읽어 Cloudflare Browser Run의 Playwright로 실행했다. 데스크톱 1440px과 모바일 390px에서 문서 너비가 뷰포트와 정확히 일치했다. 실데이터 주간 급식 5건, 다음 카드·방향키·드래그, 상세 펼치기, 다크 테마 및 지속성, 두 번째 도메인의 일간 조회 및 학교정보 탭을 확인했다. 빈 식단 결과는 명시적인 fixture로 검증했다.
+
+캐시와 관련하여, 이전 동일 lockfile의 후보 검증 빌드 `7749df05-c864-455a-bb04-9a4f78e6c015`에서는 의존성 및 빌드 캐시 복원 성공, Next.js 컴파일 3.0초 및 캐시 업로드 성공을 확인했다. 새 보안 패치 lockfile을 사용하는 첫 빌드에서는 Next.js가 cold-cache 경고를 표시했으나 두 캐시를 다시 정상 업로드했다. 이는 최초의 lockfile 부재로 인한 지속적 캐시 실패와 구분한다.
+
+#### 완료 범위 및 유지보수 항목
+
+- [x] 필수 운영 Secret 유지 및 로컬 검사 경고 제거
+- [x] 실제 npm lockfile 생성, Node/npm 도구 버전 고정, npm ci 성공 및 무결성 검사
+- [x] npm audit 7 → 0 및 배포 전 moderate 이상 차단
+- [x] 기존 102개 테스트, 대표 운영 24개 검사, 브라우저 회귀 13개 검사
+- [x] 두 도메인 및 Fan Gallery 원본 유지
+- [x] 개발기, README, CHANGELOG, 운영 안내 갱신
+- [ ] upstream node-domexception deprecated 경고: 상위 패키지의 호환 가능한 전환 대기. 취약점 0은 현재 감사 데이터 기준이며 모든 미래 취약점 부재를 의미하지 않는다.
+- [ ] 대학알리미 공식 코드 기반 실데이터 전체와 78개 MCP 도구 전수 호출: 이번 대표 검증의 범위 밖. 실제 학교 ID와 학교구분 코드가 확인되면 제한된 조회 한도 안에서 별도 실행한다.
+- [ ] 시각적 색상 대비 정밀 측정 및 실제 모바일 기기의 터치 조작: 브라우저 뷰포트/마우스 시험과 별개로 필요 시 추가 검증한다.
+
+최종 문서 기록은 소스 기능을 변경하지 않는 별도 GitHub REST 커밋으로 저장한다. GitHub Actions는 사용하지 않았다.
