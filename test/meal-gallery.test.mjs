@@ -31,7 +31,7 @@ test("all dishes retained, main dish chosen without changing source data",()=>{
 test("single rail and accessible photo failure state, no duplicate details or canvas",()=>{
  const source=["meal-gallery.jsx","meal-poster.jsx","ui/centered-carousel.jsx"].map(p=>readFileSync(new URL("../components/"+p,import.meta.url),"utf8")).join("\n");
  const css=readFileSync(new URL("../app/globals.css",import.meta.url),"utf8");
- assert.match(source,/onError=/);assert.match(source,/aria-expanded=/);assert.match(source,/aria-roledescription="carousel"/);
+ assert.match(source,/onError=/);assert.doesNotMatch(source,/aria-expanded=|data-reveal=|inert=/);assert.match(source,/aria-roledescription="carousel"/);
  assert.doesNotMatch(source,/meal-details|FanGallery|canvas/);
  assert.match(css,/object-fit:cover/);assert.match(css,/rgb\(0 0 0 \/ 50%\)/);assert.match(css,/overflow-x:auto/);assert.match(css,/prefers-reduced-motion/);
 });
@@ -47,15 +47,38 @@ test("carousel fits centered track without clipping overflow and accepts arbitra
  assert.match(source,/getComputedStyle\(track\.current\)\.columnGap/);
  assert.match(css,/\[data-dragging="true"\]\{scroll-snap-type:none/);
 });
-test("each poster reserves independent variable weight text and keeps reduced-motion support",()=>{
+test("reusable variable weight and scale text reserves glyphs and respects reduced motion",()=>{
  const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
- const source=read("components/meal-poster.jsx"),css=read("app/globals.css");
+ const source=read("components/meal-poster.jsx"),hover=read("components/ui/hover-text.jsx"),css=read("app/globals.css");
  assert.match(source,/export function MealPoster/);
- assert.match(source,/function HoverText/);assert.match(source,/data-text=\{children\}/);
+ assert.match(hover,/export function HoverText/);assert.match(hover,/data-text=\{text\}/);
+ assert.match(hover,/hoverWeight=760,hoverScale=1\.06/);
  assert.match(source,/<li key=\{index\}><HoverText>\{dish\}<\/HoverText>/);
- assert.match(css,/\.meal-poster-text::before\{[^}]*visibility:hidden;[^}]*font-weight:var\(--meal-hover-weight\)/);
- assert.match(css,/\.meal-poster-text:hover \.meal-poster-text-value\{font-weight:var\(--meal-hover-weight\);transition-duration:85ms/);
+ assert.match(source,/<HoverText className="meal-poster-title"/);
+ assert.match(source,/<HoverText hoverWeight=\{700\}/);
+ assert.match(css,/\.hover-text::before\{[^}]*visibility:hidden;[^}]*font-size:calc\(1em \* var\(--hover-text-scale\)\);[^}]*font-weight:var\(--hover-text-weight\)/);
+ assert.match(css,/\.hover-text:hover \.hover-text-value\{font-weight:var\(--hover-text-weight\);transform:scale\(var\(--hover-text-scale\)\);transition-duration:85ms,120ms/);
  assert.match(css,/\.meal-poster-footer\{[^}]*align-items:center/);
  assert.match(css,/\.meal-poster-menu ul\{[^}]*justify-items:center/);
- assert.match(css,/prefers-reduced-motion:reduce[^\n]*\.meal-poster-text-value/);
+ assert.match(css,/prefers-reduced-motion:reduce[^\n]*\.hover-text-value/);
+});
+test("photo state never hides menus and cards grow without internal scrolling",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const source=read("components/meal-poster.jsx"),css=read("app/globals.css");
+ assert.doesNotMatch(source,/aria-expanded=|data-reveal=|setHovered|setExpanded|inert=|aria-hidden=\{!reveal\}/);
+ assert.match(source,/<div className="meal-poster-menu">\s*<ul>/);
+ assert.match(css,/\.meal-poster\[data-photo="loaded"\] \.meal-poster-menu\{color:#fff;text-shadow:/);
+ assert.match(css,/\.meal-poster\{[^}]*min-height:calc\(var\(--meal-width\) \* 1\.4658\);height:auto;overflow:clip;[^}]*grid-template-rows:minmax\(min-content,1fr\) auto/);
+ assert.match(css,/\.meal-poster-menu\{[^}]*overflow:visible/);
+ assert.doesNotMatch(css,/\.meal-poster-menu\{[^}]*overflow-y:(auto|scroll)|line-clamp|data-reveal/);
+ assert.match(css,/\.meal-poster-gradient\{[^}]*grid-row:2/);
+});
+test("meal loading skeleton shares the same carousel and poster shape",()=>{
+ const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+ const gallery=read("components/meal-gallery.jsx"),poster=read("components/meal-poster.jsx"),css=read("app/globals.css");
+ assert.match(gallery,/const pending=loading&&!items/);assert.match(gallery,/placeholderDates\.map/);assert.match(gallery,/<MealPosterSkeleton/);
+ assert.match(poster,/className="meal-poster meal-poster-skeleton" data-state="loading"/);
+ assert.match(poster,/aria-hidden="true"/);
+ assert.match(css,/animation:loading-shimmer 1\.35s/);
+ assert.match(css,/\.loading-spinner\{[^}]*animation:loading-spin/);
 });

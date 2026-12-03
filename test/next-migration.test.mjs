@@ -25,5 +25,5 @@ test("all browser pages use dynamic App Router pages and retain the original gal
  const gallery=readFileSync(new URL("../components/ui/fan-gallery.tsx",import.meta.url),"utf8");
  assert.match(gallery,/wrapDist/);assert.match(gallery,/useMotionValueEvent/);assert.match(gallery,/bg-white py-20 md:py-28/);
  const wrapper=readFileSync(new URL("../components/meal-gallery.jsx",import.meta.url),"utf8");
- assert.match(wrapper,/className="meal-carousel"/);assert.doesNotMatch(wrapper,/<FanGallery/);assert.match(wrapper,/if\(!items\?\.length\)/);
+ assert.match(wrapper,/className="meal-carousel"/);assert.doesNotMatch(wrapper,/<FanGallery/);assert.match(wrapper,/if\(!pending&&!items\?\.length\)/);
 });

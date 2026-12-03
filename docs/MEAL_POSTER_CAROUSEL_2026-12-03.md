@@ -268,3 +268,7 @@ viewport는 기존 1600px 최대 폭을 유지한다. track은 width:max-content
 별도 호버 테스트: CSS computed font-weight 450→760→450, hover transition 0.085s, 복귀 transition 0.125s, 인접 행 450 유지. 검사한 행의 예약 박스 폭 78.171875px 및 높이 27.421875px가 호버 전후 동일했다. reduced-motion에서 transitionDuration=0s 확인. 이 두 사례를 포함해 로컬 fixture **15/15** 통과. 대체 시스템 폰트 환경에서 CSS 속성 및 박스 크기를 측정했으므로 Pretendard GOV 실글리프/가변 보간 및 실제 운영 데이터에서 모든 행의 줄바꿈 안정성을 검증했다고 주장하지 않는다.
 
 남은 검증: 운영 브라우저의 새 React 컴포넌트 포인터 드래그, 사진 성공/실패 회귀, 실제 GOV 글꼴 및 computed weight, 스크린리더/물리 터치. 새 테스트 스크립트는 저장소에 이미 커밋되어 있다. 신규 의존성·GitHub Actions 없음. 이번 후속 기록은 검증 결과 문서만 변경한다.
+
+## 12. 후속 UX 개편 — 로딩 형태 유지 및 항상 보이는 메뉴
+
+[2026-12-03 후속 개발기](NEIS_LOADING_ALWAYS_VISIBLE_2026-12-03.md)를 현행 UX 기준으로 적용한다. 사진이 있을 때 메뉴를 숨기거나 내부 스크롤을 사용했던 이전 절의 설명은 해당 버전의 이력이다. 새 구현은 항상 보이는 메뉴, 범용 HoverText의 굵기+6% 확대, SkeletonLine/LoadingIndicator, 같은 조회 결과 유지 및 내용 기반 카드 높이를 사용한다. 실제 검증 결과는 후속 개발기에 기록한다.

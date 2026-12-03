@@ -33,6 +33,7 @@ for(const base of hosts){
   assert.ok(html.includes(heading));assert.ok(html.includes("/_next/static/"),"Next.js scripts missing");
   assert.ok(html.includes(FONT_STYLESHEET_URL),"GOV stylesheet missing after propagation retries");
   assert.ok(html.includes("hanbom-global-typography"),"Global typography missing after propagation retries");
+  if(path==="/neis"){assert.match(html,/class="meal-poster meal-poster-skeleton" data-state="loading"/,"Initial meal skeleton missing");assert.match(html,/aria-busy="true"/,"SSR loading state missing");}
   const asset=html.match(/<script[^>]+src="([^"]*\/_next\/static\/[^"]+\.js)"/)?.[1];
   assert.ok(asset,"Next.js script reference missing");
   const js=await request(new URL(asset,base).href);

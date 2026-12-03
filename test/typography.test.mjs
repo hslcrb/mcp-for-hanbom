@@ -26,7 +26,7 @@ test("original 21st.dev gallery bytes remain unchanged",()=>{
  assert.equal(hash,"53ed67198557e6f8a5bda9f09f78ae7038267b12");
 });
 test("meal posters inherit the global font and retain independent type styles",()=>{
- const wrapper=read("components/meal-gallery.jsx")+read("components/meal-poster.jsx"),css=read("app/globals.css");
+ const wrapper=read("components/meal-gallery.jsx")+read("components/meal-poster.jsx")+read("components/ui/hover-text.jsx"),css=read("app/globals.css");
  assert.match(wrapper,/className="meal-poster-title"/);
  assert.match(wrapper,/className="meal-poster-date"/);
  assert.match(wrapper,/className="meal-poster-menu"/);

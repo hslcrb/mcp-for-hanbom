@@ -3,6 +3,13 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Persistent NEIS loading layout and readable meal posters
+
+- Render range-aware meal skeletons, summary cards and other result shapes before data arrives; retain matching data during refresh.
+- Keep menus visible on every photo state with the existing 50% shade, and grow cards to fit all lines without nested scrolling.
+- Extract reusable HoverText with simultaneous variable-font weight and 6% visual scaling, and shared loading primitives.
+- See [development and validation record](docs/NEIS_LOADING_ALWAYS_VISIBLE_2026-12-03.md).
+
 ## 2026-12-03 · Official Hanbom meal photos
 
 - Enrich NEIS meals with official school photos matched by date and meal type, excluding placeholder icons.
