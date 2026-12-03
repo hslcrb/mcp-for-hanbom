@@ -244,3 +244,27 @@ viewport는 기존 1600px 최대 폭을 유지한다. track은 width:max-content
 
 ### 검증 계획과 범위
 기존 테스트 110개 계약을 유지하면서 컴포넌트 조합, 안전한 중앙 정렬, 줄별 weight 예약 및 reduced-motion에 대한 두 Node 테스트를 추가했다. 브라우저 스크립트에 1/2/3/5개 fitting center, 8개 overflow, hover computed weight 450→760→450, 인접 줄 불변, 줄 크기 유지, 드래그, 390px 단일 카드 중앙 및 reduced-motion을 추가했다. 실제 실행 결과는 후속 기록에 별도로 기록한다. 사용자 지시에서 구체적인 weight 값, 시간, easing, 내부 grid 수치, overflow 시작 정책은 정해지지 않아 위 값으로 결정했다. 사진 실연동 및 실제 물리적 터치 검증은 본 개편 범위 밖이다. GitHub Actions를 사용하지 않는다.
+
+### 후속 개편 실측 결과 (2026-12-03 21:46 KST 이후)
+
+- 구현 커밋: [d310d9f](https://github.com/hslcrb/mcp-for-hanbom/commit/d310d9f759afda9266aa8ba627654c98b36c87a6)
+- Cloudflare Workers Builds `46e599dd-f61f-4f16-b3af-51915192f711`: stopped / success, 2026-12-03T12:46:31.021Z 종료.
+- Node 테스트 **112/112**, 실패 0, 보안 감사 전체 0건.
+- Next.js webpack 컴파일 3.4초, TypeScript 검사 2.9초, OpenNext 번들 성공. 배포 Worker version `82f9b2c4-6c87-43a7-b281-c0e5f970464b`.
+- 두 도메인 운영 HTTP·REST·MCP 초기화/목록 검사 **24/24**, 실패 0.
+
+원격 Playwright 통합 테스트는 Browser Rendering API에서 HTTP 429와 긴 재시도 제한(40389초)을 반환하여 실행되지 않았다. 제한을 우회하거나 이전 20개 테스트를 이번 신규 버전의 검증 결과로 재사용하지 않았다. 별도 로컬 Chromium에서 이번 커밋의 레이아웃 및 HoverText CSS/DOM 구조를 재현한 정적 fixture를 실행했다. 외부 웹폰트·운영 JS 번들·실제 API는 로컬에 연결하지 못했으므로 이는 운영 통합 테스트가 아니라 CSS 레이아웃/모션의 분리 검증이다.
+
+| 로컬 Chromium 화면 폭 | 카드 개수 | 결과 |
+| --- | --- | --- |
+| 1916px | 1, 2, 3, 5 | fitting 그룹 및 레일 중심 오차 0px |
+| 1440px | 1, 2, 3, 5 | fitting 그룹 및 레일 중심 오차 0px |
+| 390px | 1 | fitting 그룹 및 레일 중심 오차 0px |
+| 1916px, 1440px | 8 | 레일 중심 오차 0px, 시작 카드 및 마지막 카드 접근 가능 |
+| 390px | 2, 8 | 레일 중심 오차 0px, 시작 카드 및 마지막 카드 접근 가능 |
+
+13개 기하학 사례 모두 문서 가로 넘침 0px. fitting 그룹은 양쪽 여백이 동일했다. 예를 들어 1916px 단일 카드의 폭 272px, 레일 폭 1600px, 레일 내부 좌우 여백 각 664px. 1440px에서 5개 그룹의 좌우 여백 각 약 24.03px. 390px 단일 카드의 좌우 여백 각 56.25px. overflow 그룹은 레일 자체를 가운데 놓되, 콘텐츠 시작점부터 접근 가능하게 한다.
+
+별도 호버 테스트: CSS computed font-weight 450→760→450, hover transition 0.085s, 복귀 transition 0.125s, 인접 행 450 유지. 검사한 행의 예약 박스 폭 78.171875px 및 높이 27.421875px가 호버 전후 동일했다. reduced-motion에서 transitionDuration=0s 확인. 이 두 사례를 포함해 로컬 fixture **15/15** 통과. 대체 시스템 폰트 환경에서 CSS 속성 및 박스 크기를 측정했으므로 Pretendard GOV 실글리프/가변 보간 및 실제 운영 데이터에서 모든 행의 줄바꿈 안정성을 검증했다고 주장하지 않는다.
+
+남은 검증: 운영 브라우저의 새 React 컴포넌트 포인터 드래그, 사진 성공/실패 회귀, 실제 GOV 글꼴 및 computed weight, 스크린리더/물리 터치. 새 테스트 스크립트는 저장소에 이미 커밋되어 있다. 신규 의존성·GitHub Actions 없음. 이번 후속 기록은 검증 결과 문서만 변경한다.
