@@ -185,3 +185,16 @@ Secret은 빌드 환경에 복제하지 않았다. 현재 전체 페이지가 �
 Cloudflare Browser Run의 Playwright로 실제 운영 페이지를 검증했다. 1440px 화면에서 주간 급식 5개가 표시됐고, 다음 화살표(12월 2일→3일), 방향키, 마우스 드래그, 영양·원산지 상세 펼치기가 동작했다. 데스크톱 문서 폭 1440px, 390px 모바일 뷰포트의 문서 폭 390px/갤러리 폭 366px로 가로 넘침이 없었다. 모바일 버튼 표시와 다크 모드 변경 및 새로고침 후 유지도 확인했고 해당 브라우저 실행에서 JS pageerror는 0건이었다. 최초 Browser Run 호출의 422 및 429 오류는 재시도로 해결했다. 빈 데이터 및 조회 조건 변화는 별도로 검증한다.
 
 새 npm clean-install 과정에서 7개 취약점(중간 3, 높음 4)과 node-domexception 1.0.0 deprecated 경고가 관측되었다. 원인별 감사 정보를 확보하고 강제 major 업그레이드를 하지 않는 후보 lockfile을 별도 임시 디렉터리에서 생성해 검토한다. 현재 보안 감사 결과를 무결성 검사 통과와 혼동하지 않는다.
+
+### 11.3 보안 감사 원인별 분석
+
+npm 감사의 7개 항목은 두 실제 advisory와 그 종속 관계로 집계된 메타 취약점이었다.
+
+| 실제 취약점 | 설치 버전 | 감사상 안전한 첫 버전 | 경로 |
+| --- | --- | --- | --- |
+| [GHSA-6jpm-p5cq-9q44](https://github.com/advisories/GHSA-6jpm-p5cq-9q44) / Terser sourcemap sourcesContent 노출 (moderate) | 5.46.0 | 5.51.3 | OpenNext → @node-minify/terser → terser |
+| [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) / ws 메모리 고갈 DoS (high) | 8.21.0 | 8.23.0 | Wrangler → Miniflare → ws |
+
+npm이 제시한 강제 변경은 OpenNext Cloudflare 0.2.1 및 Wrangler 3.107.3으로의 큰 버전 하향이므로 사용하지 않는다. 대신 해당 상위 패키지에 한정한 npm overrides로 두 보안 패치 버전을 지정하는 후보를 임시 디렉터리에서 생성한다. 감사가 0건일 때만 후보 lockfile을 회수하여 검증 후 실제 manifest와 lockfile에 함께 반영한다. 실행 결과가 확인되기 전에는 취약점 해결로 표시하지 않는다.
+
+추가 브라우저 검증: 두 번째 MCP 호스트의 390px 뷰포트에서 실데이터 주간 5건 → 선택 날짜 1건 전환, 가로 넘침 없음, 학교정보 탭으로 이동 시 갤러리 제거 확인. 별도 Playwright 네트워크 fixture(실데이터로 오인하지 않도록 명시)로 빈 급식 결과에서 빈 상태가 나타나고 갤러리가 마운트되지 않음을 확인했다. 브라우저 pageerror 0건.

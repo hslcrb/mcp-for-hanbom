@@ -21,10 +21,15 @@ try{
  }
  const before=audit("BEFORE");
  if(before){
-  const r=run(["audit","fix","--package-lock-only","--ignore-scripts","--no-fund","--registry=https://registry.npmjs.org","--json"]);
+  const manifestPath=join(temp,"package.json");
+  const candidate=JSON.parse(readFileSync(manifestPath,"utf8"));
+  candidate.overrides={...candidate.overrides,"@node-minify/terser":{terser:"5.51.3"},miniflare:{ws:"8.23.0"}};
+  writeFileSync(manifestPath,JSON.stringify(candidate,null,2)+"\n");
+  const r=run(["install","--package-lock-only","--ignore-scripts","--no-fund","--registry=https://registry.npmjs.org","--json"]);
+  if(r.status!==0)throw Error("Targeted override lock generation failed: "+r.status+" "+r.stderr.slice(0,350));
   console.log("HANBOM_AUDIT_FIX_EXIT:"+r.status);
   const after=audit("AFTER");
-  if(after<before){
+  if(after===0){
    const lock=JSON.parse(readFileSync(join(temp,"package-lock.json"),"utf8"));
    for(const [key,v] of Object.entries(lock.packages))if(v.resolved&&!v.resolved.startsWith("https://registry.npmjs.org/"))throw Error("Non-public package: "+key);
    const bytes=Buffer.from(JSON.stringify(lock,null,2)+"\n"),parts=bytes.toString("base64").match(/.{1,3000}/g);
@@ -33,6 +38,6 @@ try{
    console.log("HANBOM_AUDIT_LOCK_META:"+JSON.stringify({parts:parts.length,bytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")}));
    parts.forEach((s,i)=>console.log("HANBOM_AUDIT_LOCK_"+String(i).padStart(5,"0")+":"+s));
    console.log("HANBOM_AUDIT_LOCK_END");
-  }
+  }else{console.log("HANBOM_AUDIT_CANDIDATE_REJECTED remaining="+after);}
  }
 }finally{rmSync(temp,{recursive:true,force:true});}
