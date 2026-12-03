@@ -258,7 +258,7 @@ test("school week is Sunday through Saturday across months and years",()=>{
  assert.deepEqual(schoolWeek("2026-12-05"),schoolWeek("2026-11-29"));
 });
 test("weekly summary slices monthly snapshots while timetable remains daily",async()=>{
- const rows=Array.from({length:5},(_,i)=>({...meal,MLSV_YMD:i===0?"20261130":"2026120"+i}));
+ const rows=Array.from({length:5},(_,i)=>({...meal[0],MLSV_YMD:i===0?"20261130":"2026120"+i}));
  await fakeFetch(async requests=>{
   const r=await get("/api/neis/today?date=2026-12-03&mealRange=week&grade=3&className=1");
   assert.equal(r.status,200);assert.deepEqual(r.data.meal_range,{from:"2026-11-29",to:"2026-12-05"});
@@ -274,7 +274,7 @@ test("weekly summary slices monthly snapshots while timetable remains daily",asy
 test("durable monthly meals are shared across days, weeks, meal filters, REST and MCP",async()=>{
  const values=new Map(),kv={async get(k){return values.has(k)?JSON.parse(values.get(k)):null;},async put(k,v){values.set(k,v);}};
  const binding={...env,HANBOM_DATA_CACHE:kv};
- const rows=[{...meal,MLSV_YMD:"20261111"},{...meal,MLSV_YMD:"20261112"},{...meal,MLSV_YMD:"20261112",MMEAL_SC_CODE:"3",MMEAL_SC_NM:"석식"}];
+ const rows=[{...meal[0],MLSV_YMD:"20261111"},{...meal[0],MLSV_YMD:"20261112"},{...meal[0],MLSV_YMD:"20261112",MMEAL_SC_CODE:"3",MMEAL_SC_NM:"석식"}];
  await fakeFetch(async requests=>{
   const daily=await get("/api/neis/meals?date=2026-11-11",binding);
   const weekly=await get("/api/neis/meals?from=2026-11-09&to=2026-11-15&mealType=2",binding);

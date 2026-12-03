@@ -56,4 +56,10 @@ test("cache outages fall through to the public provider and stale/partial result
  assert.equal(browserCacheControl({items:[]},900),"private, max-age=60");
  assert.equal(browserCacheControl({items:[1],stale:true}),"no-store");
  assert.equal(browserCacheControl({partial:true}),"no-store");
+ assert.equal(browserCacheControl({photo_stale:true}),"no-store");
+});
+
+test("archived weeks without a published photo are rechecked at most daily while fresh",()=>{
+ const policy=publicCachePolicy("meal-photos",{photos:[]},{from:"2026-11-01",to:"2026-11-07",day:"2026-12-03"});
+ assert.equal(policy.fresh,86400);assert.equal(policy.retain,15552000);
 });
