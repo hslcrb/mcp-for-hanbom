@@ -25,7 +25,7 @@
 1. `rhee.life` 영역에서 새 호스트와 충돌하는 DNS 레코드가 없는지 확인했다.
 2. Workers Custom Domains API로 `mcp.hanbom.rhee.life`를 `mcp-for-hanbom`에 연결했다.
 3. 응답의 `enabled: true`, 대상 Worker 이름, 인증서 식별자를 확인했다.
-4. 자동으로 준비되는 DNS·TLS 상태와 실제 외부 HTTPS 응답을 별도로 확인한다.
+4. 자동으로 준비되는 DNS·TLS 상태와 실제 외부 HTTPS 응답을 별도로 확인했다.
 
 도메인 추가 시각은 **2026-12-03 10:26 KST**다. 처음에는 인증서가 `pending_validation` 상태였다. 도메인 등록 API 성공과 외부 HTTPS 성공은 서로 다른 확인 항목이므로, 최종 결과는 아래 검증 기록에 구분해 남긴다.
 
@@ -93,7 +93,37 @@ GitHub Actions 워크플로는 추가하거나 실행하지 않는다.
 
 `GET /mcp`의 HTTP 405는 POST JSON-RPC 전용 경로의 정상 동작이다. 브라우저 주소창으로 MCP 경로를 여는 것만으로 연결 성공 여부를 판단하지 않는다. 학교 RSS 원본 출처는 [한봄고등학교 공식 공지사항 RSS](https://hanbom-h.goesw.kr/hanbom-h/na/ntt/selectRssFeed.do?mi=17249&bbsId=10062)다.
 
-최종 자동 배포 결과와 외부 검증 실측은 확인 후 이 기록에 추가한다. 위 표는 검증 항목과 기대값이며, 아직 관측하지 않은 결과를 성공으로 기재한 표가 아니다.
+### 최종 배포와 외부 검증 결과
+
+**2026-12-03 10:31~10:32 KST에 새 주소와 기존 주소의 실제 HTTPS·MCP 요청을 모두 확인했다.**
+
+| 배포 항목 | 확인한 값 |
+| --- | --- |
+| 구현·문서 커밋 | [`ea1e740bb3d5071cb6bc2f2e208346430d060bf8`](https://github.com/hslcrb/mcp-for-hanbom/commit/ea1e740bb3d5071cb6bc2f2e208346430d060bf8) |
+| Workers Builds ID | `bc882072-c804-4193-b48b-9e799198bdfe` |
+| 빌드 결과 | `stopped / success`, 위 `main` 커밋과 일치 |
+| 빌드 완료 | 2026-12-03 10:31:22 KST |
+| 검증 당시 프로덕션 버전 | `34312c63-ec56-420a-9e0e-05202fb2f625`, 트래픽 100% |
+| 두 Custom Domain | 같은 `mcp-for-hanbom`에 연결, 각각 `enabled: true` |
+| 신규 TLS 인증서 | 10:30 KST에 `active` 확인, 새 호스트를 인증서 SAN에 포함 |
+| Workers 개발·미리보기 URL | 둘 다 비활성 유지 |
+
+| 실측 항목 | `mcp.hanbom.rhee.life` | `data.hanbom.rhee.life` |
+| --- | --- | --- |
+| `GET /` | 200, 대시보드 HTML | 200, 대시보드 HTML |
+| `GET /health` | 200, `status: ok`, `version: 3.0.0` | 200, 같은 상태·버전 |
+| `GET /mcp-setup` | 200, 새 권장 URL 표시 | 200, 새 권장 URL 표시 |
+| 안내 화면의 복사값 | 새 `https://mcp.hanbom.rhee.life/mcp` | 같은 새 권장 URL |
+| MCP `initialize` | 200, `hanbom-rss-mcp` 3.0.0 | 200, 같은 서버 정보 |
+| MCP `ping` | 200, 정상 JSON-RPC 결과 | 200, 정상 JSON-RPC 결과 |
+| MCP `tools/list` | 200, 도구 78개·중복 없음 | 200, 도구 78개·중복 없음 |
+| `get_school_feed_status` | 200, 공지 55건, `complete: true` | 200, 공지 55건, `complete: true` |
+
+검증한 요청은 모두 요청한 호스트에서 직접 응답했으며, 다른 호스트나 Access 로그인 화면으로 이동하지 않았다. 대표 RSS 조회는 `isError: false`, `partial: false`, `failed_feeds: []`였고 공식 학교 RSS 출처를 반환했다. 공지 55건은 검증 시점에 RSS에 포함된 수량이다.
+
+안내 화면 검증은 HTTPS로 받은 HTML의 표시 URL과 포함된 클립보드 스크립트 값을 확인한 것이다. 브라우저에서 실제 복사 버튼을 누르는 조작 시험을 수행했다는 의미는 아니다. 이번 외부 검증은 도메인·MCP 연결과 대표 RSS 도구를 대상으로 했으며, 78개 도구를 모두 실데이터로 실행한 검사는 아니다.
+
+이 결과 기록은 위 구현 커밋의 배포와 관측 사실을 보존하는 후속 문서 커밋으로 반영한다.
 
 ## 관련 문서
 
