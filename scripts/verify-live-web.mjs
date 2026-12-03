@@ -19,10 +19,17 @@ let failures=0;
 async function check(host,label,fn){try{const result=await fn();console.log("LIVE_PASS",new URL(host).hostname,label,result??"");}catch(e){failures++;console.error("LIVE_FAIL",new URL(host).hostname,label,String(e.message).slice(0,160));}}
 for(const base of hosts){
  for(const [path,heading] of routes)await check(base,"SSR "+path,async()=>{
-  const r=await request(base+path),html=await r.text();
+  // Allow the new Worker version to propagate across both custom domains.
+  // Retry only the version marker, never suppress a persistent mismatch.
+  let html="";
+  for(let attempt=0;attempt<7;attempt++){
+   html=await(await request(base+path)).text();
+   if(html.includes(FONT_STYLESHEET_URL)&&html.includes("hanbom-global-typography"))break;
+   if(attempt<6){console.log("LIVE_RETRY",new URL(base).hostname,"SSR",path,"new typography marker not visible",attempt+1);await new Promise(resolve=>setTimeout(resolve,2500));}
+  }
   assert.ok(html.includes(heading));assert.ok(html.includes("/_next/static/"),"Next.js scripts missing");
-  assert.ok(html.includes(FONT_STYLESHEET_URL),"GOV stylesheet missing");
-  assert.ok(html.includes("hanbom-global-typography"),"Global typography missing");
+  assert.ok(html.includes(FONT_STYLESHEET_URL),"GOV stylesheet missing after propagation retries");
+  assert.ok(html.includes("hanbom-global-typography"),"Global typography missing after propagation retries");
   const asset=html.match(/<script[^>]+src="([^"]*\/_next\/static\/[^"]+\.js)"/)?.[1];
   assert.ok(asset,"Next.js script reference missing");
   const js=await request(new URL(asset,base).href);
