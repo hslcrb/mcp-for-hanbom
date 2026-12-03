@@ -1,25 +1,144 @@
-# 2026-12-03 Next.js 동적 UI 전환
+# 2026-12-03 개발기 | HTML에서 Next.js로, 한봄 데이터의 웹 구조 전환
 
-## 요청
-NEIS 급식 목록을 sajad의 [Fan Gallery](https://21st.dev/@sajad/components/fan-gallery) 원본 컴포넌트로 배치하고, 이어서 웹 전체를 Next.js 동적 구조로 전환한다. 컴포넌트 내부 코드는 수정하지 않는다.
+> 상태: 구현 및 프로덕션 배포 성공. 자동 테스트 102/102 통과. 실제 브라우저 조작과 배포 후 전체 API 실데이터 검증은 미완료.
+> 구현 커밋: [`d77706cd322e4eca43e6453d75eff2a1414cf68c`](https://github.com/hslcrb/mcp-for-hanbom/commit/d77706cd322e4eca43e6453d75eff2a1414cf68c)
 
-## 아키텍처
-- Next.js 16.4.6 App Router, React 19, Tailwind CSS 4, Motion, OpenNext Cloudflare 1.20.19.
-- /, /neis, /universities, /mcp-setup은 force-dynamic SSR 페이지와 React 상태 기반 화면으로 전환한다. 기존 CSS 디자인 토큰을 재사용한다.
-- worker-next.mjs는 /api/*, /mcp, /health, /assets/logos/*만 기존 worker.mjs로 전달한다. 기존 MCP REST 구현, 데이터 검증, Cloudflare Secrets 및 두 도메인은 그대로 둔다. 기존 HTML 렌더러는 회귀 테스트와 롤백 참고용으로 유지하며 정상 웹 요청에는 사용하지 않는다.
-- /index.html은 새 / 화면으로 내부 전달한다. Next.js 개발 서버용 Route Handler도 기존 API를 재사용한다.
-- Fan Gallery 원본 TSX는 components/ui/fan-gallery.tsx에 21st.dev MCP 응답 그대로 저장한다. 기존 급식 카드 격자는 대체하고 viewport에 맞춰 외부 래퍼에서 폭만 정한다.
-- NEIS는 사진을 제공하지 않으므로 실제 식단·날짜를 안전하게 이스케이프한 SVG 카드로 변환한다. 모든 메뉴와 열량은 캡션 태그 및 펼칠 수 있는 상세 정보에 보존된다. 영양·원산지도 상세 정보에 보존한다.
-- 원본 갤러리의 밝은 배경·회전·드래그·키보드·화살표는 그대로 사용한다. 식단 읽기를 위해 공개 interval prop을 0으로 지정해 자동 넘김만 끈다. 원본 내부를 덮어쓰지 않는다. 빈 응답에는 갤러리를 마운트하지 않는다.
-- 기존 CSP 정책을 API에 그대로 유지하고 Next 페이지는 동일 출처 스크립트·인라인 부트스트랩·SVG data URL만 추가 허용한다.
-- GitHub Actions를 사용하지 않는다. 기존 Workers Builds의 npm run check와 npm run deploy 진입점은 유지하고 deploy에서 OpenNext 빌드와 배포를 수행한다.
+## 1. 개발의 출발점
 
-## 검증
-기존 API 및 MCP 회귀 테스트와 새 라우팅/식단 변환 테스트를 npm run check로 실행한다. 로컬 작업 컨테이너에서 npm/GitHub DNS 접근이 불가능했으므로 로컬 의존성 설치 및 브라우저 빌드 검증은 수행하지 못했다. 실제 Workers Builds 성공, 배포 버전 및 두 도메인의 HTTP 응답 확인이 필요하다.
+기존 한봄 데이터의 나이스 화면에서 일주일 급식 정보는 날짜별 텍스트 카드의 2열 그리드로 표시되었다. 데이터 조회 자체는 이미 구현되어 있었으나, 21st.dev의 React 컴포넌트를 그대로 활용하려면 HTML 문자열과 명령형 DOM 조작을 중심으로 구성한 프런트엔드에 별도의 통합 계층이 필요했다.
 
-## 롤백
-Cloudflare 이전 정상 Worker 배포 버전을 복원하고 필요 시 이 변경 커밋을 revert한다. 기존 worker.mjs 및 API 구현을 변경하지 않았으며 도메인/Secrets를 삭제하거나 교체하지 않았다.
+첫 요청은 급식 결과 영역을 sajad의 [Fan Gallery](https://21st.dev/@sajad/components/fan-gallery)로 바꾸되 컴포넌트 내부에는 일체의 수정도 가하지 않고 배치만 맞추는 것이었다. 이어서 사용자는 웹 전체를 Next.js 동적 구조로 전환할 것을 지시했다. 따라서 단일 갤러리를 임시로 마운트하는 접근 대신 전체 브라우저 화면의 런타임을 교체하는 방향으로 범위를 확장했다.
+
+목표는 새로운 화면을 도입하면서도 이미 운영 중인 공개 RSS, NEIS, 대학알리미, MCP 서비스의 주소와 데이터 계약을 보존하는 것이다.
+
+## 2. 변경 전후 구조
+
+| 구분 | 변경 전 | 변경 후 |
+| --- | --- | --- |
+| 웹 페이지 | Worker에서 HTML 문자열 생성 | Next.js App Router, 요청 시 동적 SSR |
+| 상호작용 | 인라인 JavaScript, DOM 이벤트·직접 조작 | React 상태와 컴포넌트 |
+| 화면 스타일 | 기존 사이트 CSS 모듈 | 기존 CSS 토큰 재사용 + Tailwind CSS 4 |
+| 급식 목록 | 날짜별 2열 카드 | 원본 Fan Gallery와 외부 데이터 어댑터 |
+| 배포 런타임 | Wrangler로 Worker 배포 | OpenNext Cloudflare로 Next.js 빌드 후 Worker 배포 |
+| REST 및 MCP | 기존 Worker 핸들러 | 동일 핸들러로 직접 분기 |
+
+```mermaid
+flowchart TD
+    A[브라우저 또는 MCP 클라이언트] --> B[Cloudflare Worker: worker-next.mjs]
+    B -->|웹 페이지와 Next 리소스| C[OpenNext / Next.js App Router]
+    B -->|REST, MCP, health, 로고| D[기존 worker.mjs]
+    C -->|동일 출처 REST 조회| D
+    D --> E[학교 RSS]
+    D --> F[NEIS]
+    D --> G[대학알리미]
+```
+
+Next.js 16.4.6, React 19, Tailwind CSS 4, Motion, OpenNext Cloudflare 1.20.19를 사용한다. `worker-next.mjs`가 기존 Worker와 OpenNext 사이의 진입점 역할을 맡는다. 이전 HTML 렌더러와 API 구현은 삭제하지 않고 기존 회귀 테스트 및 롤백 참고용으로 유지한다.
+
+## 3. 화면별 전환
+
+| 경로 | 새 페이지 | 주요 기능 |
+| --- | --- | --- |
+| `/` | `app/page.jsx` | RSS 82개 게시판, 23개 상위 메뉴, 하위 분류, 비동기 조회 및 오류 표시 |
+| `/neis` | `app/neis/page.jsx` | 오늘 요약, 급식, 학사일정, 시간표, 학교정보, 조회 조건 |
+| `/universities` | `app/universities/page.jsx` | 대학별·지역별 교육여건 조회, 필드별 결과 |
+| `/mcp-setup` | `app/mcp-setup/page.jsx` | 연결 정보, 클립보드 복사, ChatGPT·Claude 등록 가이드 |
+
+모든 웹 페이지는 `dynamic = "force-dynamic"`으로 지정했다. 서버가 요청에 따라 화면을 렌더링하고, 브라우저의 React 컴포넌트가 조회 상태와 사용자 입력을 관리한다. 기존 서버 API를 비동기로 호출하며, 서버 측 API 키를 클라이언트에 전달하지 않는다.
+
+공통 레이아웃에서는 기존 사이트의 CSS 토큰과 테마 부트스트랩을 재사용한다. 시스템·라이트·다크 테마와 공통 링크 컴포넌트를 새 React 구조에 연결했다.
+
+## 4. Fan Gallery 통합
+
+### 원본 보존
+
+- 출처: sajad / 21st.dev, 컴포넌트 ID 46735.
+- 원본 경로: `components/ui/fan-gallery.tsx`.
+- 저장 후 21st.dev MCP의 `componentCode`와 GitHub 파일 내용을 다시 비교했으며 문자열이 완전히 일치했다.
+- 원본 파일의 Git blob SHA: `53ed67198557e6f8a5bda9f09f78ae7038267b12`.
+- 저작자와 출처를 NOTICE에 기록했다. 원본의 별도 이용 조건은 계속 적용된다.
+
+### 외부 어댑터
+
+Fan Gallery의 원본 입력 타입은 `src`, `label`, `tags`로 구성되어 있다. NEIS 급식 API에는 음식 사진이 없으므로 가상의 음식 사진을 실제 급식으로 표시하지 않는다. 대신 `lib/meal-gallery.mjs`에서 실제 날짜, 급식 구분, 메뉴, 열량을 SVG 이미지와 캡션 데이터로 변환한다. XML 특수문자는 이스케이프하고, 긴 메뉴의 카드 내 축약분은 캡션과 상세 영역에서 원문을 확인할 수 있도록 한다.
+
+`components/meal-gallery.jsx`는 결과가 없는 경우 빈 상태를 표시하고, 결과가 있으면 갤러리를 마운트한다. 영양정보·원산지·전체 메뉴는 하단의 펼침형 상세 영역에 유지한다. 데이터 변경 시 갤러리 키를 변경하여 내부 상태를 초기화한다.
+
+원본 회전·드래그·터치·방향키·화살표·밝은 배경은 변경하지 않았다. 다음 두 결정은 외부 연결 계층에서 내렸다.
+
+- `interval={0}`: 사용자가 식단을 충분히 읽도록 자동 넘김을 중지한다.
+- 외부 래퍼: 갤러리 폭을 뷰포트에 맞추고 원본의 흰색 섹션을 기존 화면 안에 배치한다.
+
+이 결정들은 원본 컴포넌트 수정이 아니며, 실제 화면의 사용성에 따라 공개 props 또는 외부 배치에서 조정할 수 있다.
+
+## 5. 호환성과 보안
+
+`lib/worker-routing.mjs`는 `/api/*`, `/mcp`, `/health`, `/assets/logos/*` 요청을 기존 Worker 핸들러로 전달한다. `/index.html`은 새 홈페이지로 내부 전달한다. 개발 서버에서도 Route Handler를 통해 기존 API를 재사용하도록 구성했다.
+
+기존 두 Custom Domain, MCP 연결 주소, REST 경로, API 입력 검증, 학교 RSS 수집 및 비식별 처리 로직은 이번 구현 커밋에서 변경하지 않았다. API 경로에는 기존 헤더를 적용하고, Next.js 웹에는 같은 출처의 JS/CSS, 인라인 부트스트랩 및 SVG data URL에 필요한 CSP를 구성했다.
+
+## 6. 구현 기록
+
+| 항목 | 실측 |
+| --- | --- |
+| 구현 커밋 | `d77706cd322e4eca43e6453d75eff2a1414cf68c` |
+| 이전 정상 소스 커밋 | `277585a11f3affa15b0999f1ac63df59267b4a7b` |
+| 변경 파일 | 33개 |
+| 추가 / 삭제 | +658 / -7줄 |
+| 저장 방식 | GitHub REST Git Data API, 단일 tree/commit, main ref 갱신 |
+| GitHub Actions | 미사용 |
+
+주요 파일: `app/`, `components/`, `lib/meal-gallery.mjs`, `lib/worker-routing.mjs`, `worker-next.mjs`, `open-next.config.ts`, `next.config.mjs`, `wrangler.jsonc`, `test/next-migration.test.mjs`.
+
+## 7. 빌드와 프로덕션 배포
+
+Cloudflare Workers Builds가 구현 커밋의 push를 감지하여 기존 `npm run check`와 `npm run deploy` 명령을 실행했다. Cloudflare API 및 빌드 로그를 재조회해 다음 결과를 확인했다.
+
+| 검증 항목 | 실측 결과 |
+| --- | --- |
+| Workers Builds ID | `c9a2b78b-ca34-4d28-ae85-67bf4d9f1354` |
+| 빌드 소스 | 구현 커밋과 일치 |
+| 빌드 종료 | 2026-12-03 19:59:16 KST |
+| 빌드 결과 | stopped / success |
+| Node 테스트 | 102개 실행, 102개 통과, 0개 실패 |
+| Next.js 컴파일 | 성공 (7.7초) |
+| TypeScript 검사 | 성공 (2.9초) |
+| App Router 빌드 | 4개 웹 페이지 모두 Dynamic 표시 |
+| OpenNext 번들 | 생성 성공 |
+| 배포 버전 | `26fe684b-9532-4749-b921-3434de5d22aa` |
+| 해당 버전 트래픽 | 100% |
+| Custom Domains | data.hanbom.rhee.life 및 mcp.hanbom.rhee.life |
+| Worker Secrets | 필수 NEIS 및 대학알리미 키 이름이 배포 후 목록에 존재함을 확인 (값 미조회) |
+
+OpenNext 배포 로그에는 Worker 업로드 크기 5593.65 KiB, gzip 1196.14 KiB 및 시작 시간 15ms가 표시되었다. 이는 빌드/배포 측정치이며 브라우저 체감 속도나 실제 요청 지연 시간 측정값은 아니다.
+
+## 8. 한계, 기술 부채 및 후속 검증
+
+**배포 성공과 사용자 경험 검증을 구분한다.** 이번 작업 환경에서 로컬 npm 의존성 설치 및 직접 브라우저 조작 검증을 수행하지 못했다. 자동 테스트와 Next.js 빌드가 성공했어도 갤러리의 시각적 배치, 실데이터 조회, 모바일 드래그, 키보드 이동의 실제 동작을 확인했다는 뜻은 아니다.
+
+빌드 로그의 `Missing required secrets` 경고는 빌드 환경의 로컬 변수 검사에서 발생했다. 배포 후 Cloudflare Secrets 목록에는 `NEIS_API_KEY`와 `UNIVERSITY_INFO_API_KEY`가 남아 있음을 확인했다. 키 값의 유효성과 실제 상류 데이터 응답은 별도로 검증해야 한다. 또한 lockfile이 없어 의존성·빌드 캐시 업로드가 생략되었다. 빌드 재현성을 위해 lockfile 도입을 검토할 필요가 있다.
+
+- [x] 네 화면의 Next.js 동적 라우트 구현
+- [x] Fan Gallery 원본 일치 검증
+- [x] 기존·신규 Node 테스트 통과
+- [x] Cloudflare 빌드 및 프로덕션 배포 성공
+- [ ] 두 도메인의 배포 후 웹·REST·MCP 실응답 스모크 테스트
+- [ ] 급식 조회 기간 변경, 빈 결과, 상세 정보 열기, 드래그 및 키보드 조작
+- [ ] 모바일·데스크톱 화면에서 갤러리 배치 및 테마 대비 확인
+- [ ] lockfile 도입 및 재현 가능한 설치 확인
+
+## 9. 롤백
+
+문제가 발견되면 이전 정상 Worker 버전으로 복원하거나 구현 커밋을 revert하는 새 커밋을 main에 반영한다. 기존 Worker API 및 HTML 렌더러를 유지했으므로 별도 데이터 이전은 필요하지 않다. 롤백 시 두 도메인과 Secrets가 보존되었는지 함께 점검한다.
+
+## 10. 정리
+
+이번 변경은 급식의 시각적 표현을 개선하는 요구에서 출발하여 웹 런타임 전체의 현대화로 이어졌다. 기존 데이터 수집과 공개 프로토콜을 새로 작성하지 않고 브라우저 UI와 서버 데이터 계층 사이의 경계를 유지했다. 이후 React 컴포넌트 도입은 독립적인 화면 구성 작업으로 진행할 수 있다. 현 단계의 완료 범위는 소스 구현, 자동 검사, 빌드 및 배포이며, 실제 사용성 검증 결과는 후속 기록으로 남겨야 한다.
 
 ## 참고
-- https://opennext.js.org/cloudflare/howtos/custom-worker
-- https://opennext.js.org/cloudflare/get-started
+
+- [21st.dev Fan Gallery](https://21st.dev/@sajad/components/fan-gallery)
+- [OpenNext custom Worker](https://opennext.js.org/cloudflare/howtos/custom-worker)
+- [OpenNext Cloudflare 시작 가이드](https://opennext.js.org/cloudflare/get-started)
+- [배포 운영 문서](DEPLOYMENT.md)
+- [이전 MCP 도메인 개발기](MCP_DOMAIN_ALIAS_2026-12-03.md)

@@ -34,6 +34,16 @@ the Korean Council for University Education or the AI vendors.
 The web interface is responsive and supports system/light/dark themes,
 accessible native buttons, reusable pill components and keyboard navigation.
 
+### 2026-12-03: Next.js web migration
+
+All four web pages now use the Next.js App Router with dynamic rendering,
+React components, and OpenNext on Cloudflare Workers. The existing REST
+and MCP handlers remain in place. NEIS meal results use sajad’s original
+21st.dev Fan Gallery through a separate data adapter.
+
+See the [development and deployment log](docs/NEXTJS_MIGRATION_2026-12-03.md)
+for implementation details, verified build results, and remaining browser checks.
+
 ### New: University education conditions
 
 The official [한국대학교육협의회_대학알리미 교육여건 현황_GW](https://www.data.go.kr/data/15158679/openapi.do)

@@ -3,6 +3,15 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Dynamic Next.js web migration
+
+- Migrated all four web pages to the Next.js App Router with dynamic SSR and React state.
+- Integrated the original 21st.dev Fan Gallery for NEIS meals, preserving its component source exactly.
+- Added an external SVG meal-data adapter and expandable nutrition/origin details.
+- Preserved existing REST/MCP handlers and both Cloudflare custom domains through the custom Worker entrypoint.
+- Verified 102/102 Node tests, Next.js compilation, TypeScript, and OpenNext production deployment. Interactive browser and post-deployment live API checks remain outstanding.
+- See the [development log](docs/NEXTJS_MIGRATION_2026-12-03.md).
+
 ## 2026-12-03 · Additional MCP hostname
 
 - Configured `mcp.hanbom.rhee.life` as an additional Custom Domain for
