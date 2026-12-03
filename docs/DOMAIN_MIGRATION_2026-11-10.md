@@ -1,5 +1,7 @@
 # 도메인 이전 작업기 — 2026-11-10
 
+> **2026-12-03 현재 주소 안내:** `mcp.hanbom.rhee.life`를 기존 Worker의 추가 별칭으로 연결합니다. 새 MCP 권장 주소는 `https://mcp.hanbom.rhee.life/mcp`이며, 기존 `https://data.hanbom.rhee.life/mcp`와 웹 대시보드도 유지합니다. 아래의 단일 호스트 설명과 검증 수치는 2026-11-10 당시 기록입니다. [MCP 추가 도메인 개발기](MCP_DOMAIN_ALIAS_2026-12-03.md)를 참고하세요.
+
 > **2026-11-10 후속 변경:** 이 문서의 Access 보호 설정은 당시 기록입니다. 현재 서비스는 전체 공개이고, 복구용 Access 정책은 보관 중입니다. [현행 보안 설정](ACCESS_SUSPENSION_2026-11-10.md)을 참고하세요.
 
 ## 변경 요청

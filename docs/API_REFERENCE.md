@@ -1,7 +1,18 @@
 # API Reference — HANBOM DATA v3.0
 
-Base URL: `https://data.hanbom.rhee.life`
-MCP endpoint: `POST /mcp` (Streamable HTTP, stateless, currently no OAuth).
+| Purpose | URL |
+|---|---|
+| Dashboard and REST base URL | `https://data.hanbom.rhee.life` |
+| Additional dashboard and REST base URL | `https://mcp.hanbom.rhee.life` |
+| Recommended MCP endpoint | `https://mcp.hanbom.rhee.life/mcp` |
+| Existing compatible MCP endpoint | `https://data.hanbom.rhee.life/mcp` |
+
+Both hostnames route to the same Worker and use the same paths, schemas
+and public, read-only tools. MCP uses `POST /mcp` with JSON-RPC
+(Streamable HTTP, stateless, currently no OAuth). Opening `/` in a browser
+displays the dashboard; a plain `GET /mcp` returns HTTP 405 by design.
+The additional hostname does not require existing clients to change URLs.
+See the [domain development log](MCP_DOMAIN_ALIAS_2026-12-03.md).
 
 ## Public university education API
 

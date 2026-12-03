@@ -3,6 +3,20 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Additional MCP hostname
+
+- Configured `mcp.hanbom.rhee.life` as an additional Custom Domain for
+  the existing `mcp-for-hanbom` Worker, retaining `data.hanbom.rhee.life`.
+- Set `https://mcp.hanbom.rhee.life/mcp` as the recommended address in
+  the connection guide while preserving the existing `/mcp` endpoint.
+- Documented the distinction between the browser dashboard at `/` and
+  JSON-RPC POST requests to `/mcp` on either hostname.
+- Updated deployment, API and architecture documentation, including
+  the current public dashboard and paused Cloudflare Access setup.
+- Preserved the 2026-11-10/11 implementation records with current-address
+  notices. See the [domain development log](docs/MCP_DOMAIN_ALIAS_2026-12-03.md)
+  for configuration and verification records.
+
 ## [3.0.0] — 2026-11-11 · Feature build-up milestone
 
 - Integrated the Korean Council for University Education education

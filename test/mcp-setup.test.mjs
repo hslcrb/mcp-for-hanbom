@@ -89,9 +89,9 @@ test("MCP setup route displays rounded responsive ChatGPT/Claude guides and veri
  assert.equal((html.match(/class="brand-icon/g)||[]).length,2);
  assert.match(html,/https:\/\/help.openai.com\/ko-kr\/articles\/12584461-/);
  assert.match(html,/https:\/\/support.claude.com\/en\/articles\/11175166-/);
- assert.equal(MCP_ENDPOINT,"https://data.hanbom.rhee.life/mcp");
+ assert.equal(MCP_ENDPOINT,"https://mcp.hanbom.rhee.life/mcp");
  assert.equal(MCP_DISPLAY_NAME,"HANBOM Data MCP");
- assert.match(html,/https:\/\/data.hanbom.rhee.life\/mcp/);
+ assert.match(html,/https:\/\/mcp.hanbom.rhee.life\/mcp/);
 });
 
 test("MCP setup page serves both light and dark modes with responsive cards and no external logo host",()=>{
@@ -116,7 +116,7 @@ test("MCP copy controls use user click, clipboard fallback and accessible status
  assert.match(SETUP_CLIENT,/document\.execCommand\("copy"\)/);
  assert.match(SETUP_CLIENT,/id="setup-copy-status"|getElementById\("setup-copy-status"\)/);
  assert.doesNotThrow(()=>new Function(SETUP_CLIENT));
- assert.match(SETUP_CLIENT,/https:\/\/data.hanbom.rhee.life\/mcp/);
+ assert.match(SETUP_CLIENT,/https:\/\/mcp.hanbom.rhee.life\/mcp/);
 });
 
 test("local SVG assets have correct MIME type, are restricted, and accept HEAD",async()=>{

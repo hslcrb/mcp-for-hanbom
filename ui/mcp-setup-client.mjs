@@ -2,7 +2,7 @@
 export const SETUP_CLIENT=String.raw`(function(){
  const values={
   name:"HANBOM Data MCP",
-  endpoint:"https://data.hanbom.rhee.life/mcp"
+  endpoint:"https://mcp.hanbom.rhee.life/mcp"
  };
  const region=document.getElementById("setup-copy-status");
  async function copyValue(value){

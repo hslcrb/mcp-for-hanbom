@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
  * HANBOM DATA remote MCP 78-tool smoke test.
- * Runs from a network permitted to reach data.hanbom.rhee.life.
+ * Runs from a network permitted to reach mcp.hanbom.rhee.life.
  * Use: node scripts/verify-live-mcp.mjs
- * Optional: HANBOM_MCP_URL=https://data.hanbom.rhee.life/mcp
+ * Optional legacy-host check: HANBOM_MCP_URL=https://data.hanbom.rhee.life/mcp
  * Optional: HANBOM_UNIVERSITY_SCHOOL_ID=official-schlid
  * Optional: HANBOM_UNIVERSITY_DIVISION_CODE=official-schlDivCd
  * This script is read-only and does not print credentials.
  */
 import { writeFile } from "node:fs/promises";
-const endpoint=process.env.HANBOM_MCP_URL||"https://data.hanbom.rhee.life/mcp";
+const endpoint=process.env.HANBOM_MCP_URL||"https://mcp.hanbom.rhee.life/mcp";
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 let seq=1;

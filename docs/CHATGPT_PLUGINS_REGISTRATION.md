@@ -1,16 +1,26 @@
 # HANBOM DATA MCP — 현재 등록 가이드 (v3.0.0)
 
-**MCP 서버 URL:** `https://data.hanbom.rhee.life/mcp`
+**권장 MCP 서버 URL (2026-12-03):** `https://mcp.hanbom.rhee.life/mcp`
+
+**기존 호환 URL:** `https://data.hanbom.rhee.life/mcp`
+
+두 호스트는 같은 Worker에 연결됩니다. 기존 등록은 계속 사용할 수 있고,
+새 연결에는 위 권장 주소를 사용합니다. 웹 대시보드는 양쪽 호스트의 `/`에서
+열리며, MCP 클라이언트에는 끝의 **`/mcp`까지 포함**해 입력합니다.
+브라우저의 단순 `GET /mcp`가 405를 반환하는 것은 의도된 동작입니다.
+변경 구성과 검증 기록: [MCP 추가 도메인 개발기](MCP_DOMAIN_ALIAS_2026-12-03.md).
 
 | 항목 | 설정 |
 |---|---|
 | 표시 이름 | `HANBOM Data MCP` |
+| 권장 서버 URL | `https://mcp.hanbom.rhee.life/mcp` |
+| 기존 호환 서버 URL | `https://data.hanbom.rhee.life/mcp` |
 | 통신 | `Streamable HTTP` |
 | 인증 | `None` (현재 공개 읽기 전용) |
 | 도구 수 | **78개** (기존 학교 RSS·NEIS 74개 + 대학알리미 4개) |
 | 별도 사용자용 데이터 API 키 | 불필요 (서버에서 Worker Secrets 사용) |
 
-[ChatGPT·Claude 연결 화면](https://data.hanbom.rhee.life/mcp-setup) ·
+[ChatGPT·Claude 연결 화면](https://mcp.hanbom.rhee.life/mcp-setup) ·
 [대학알리미 데이터 페이지](https://data.hanbom.rhee.life/universities) ·
 [전체 API 명세](API_REFERENCE.md)
 
@@ -43,6 +53,9 @@ NEIS 인증키는 `NEIS_API_KEY`로 별도 보관. 공개 채팅·MCP·REST에�
 ---
 
 ## 이전 v2.x 등록 과정 — 역사 기록
+
+아래 URL·도구 수·UI 설명은 해당 날짜의 기록으로 보존합니다.
+현재 등록값은 문서 상단을 기준으로 하며, 기존 `data` 주소도 계속 지원합니다.
 
 
 ## 2026-11-11 · 연결 안내 페이지

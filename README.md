@@ -5,8 +5,13 @@
 [Live Website](https://data.hanbom.rhee.life/) ·
 [NEIS Dashboard](https://data.hanbom.rhee.life/neis) ·
 [University Education](https://data.hanbom.rhee.life/universities) ·
-[MCP Setup Guide](https://data.hanbom.rhee.life/mcp-setup) ·
+[MCP Setup Guide](https://mcp.hanbom.rhee.life/mcp-setup) ·
 [API Metadata](https://data.hanbom.rhee.life/api/catalog)
+
+The service also has an [additional hostname](https://mcp.hanbom.rhee.life/).
+Both hostnames point to the same Worker. New MCP connections should use
+`https://mcp.hanbom.rhee.life/mcp`; existing connections to
+`https://data.hanbom.rhee.life/mcp` remain supported.
 
 > **v3.0.0 — 2026-11-11 feature build-up milestone**
 > 82 school RSS sources · 4 NEIS datasets · 12 university education
@@ -24,7 +29,7 @@ the Korean Council for University Education or the AI vendors.
 | 한봄고등학교 RSS | [School dashboard](https://data.hanbom.rhee.life/) | 82 RSS boards in 23 menu categories |
 | 나이스(NEIS) | [School data dashboard](https://data.hanbom.rhee.life/neis) | Meals, school calendar, high-school timetable and school information |
 | 대학알리미 교육여건 | [University dashboard](https://data.hanbom.rhee.life/universities) | Six indicators, university-by-university and regional statistics (12 operations) |
-| MCP connection | [ChatGPT / Claude guide](https://data.hanbom.rhee.life/mcp-setup) | Public, stateless, read-only remote MCP |
+| MCP connection | [ChatGPT / Claude guide](https://mcp.hanbom.rhee.life/mcp-setup) | Public, stateless, read-only remote MCP |
 
 The web interface is responsive and supports system/light/dark themes,
 accessible native buttons, reusable pill components and keyboard navigation.
@@ -58,14 +63,20 @@ data harvesting.
 | Setting | Value |
 |---|---|
 | Server name | `HANBOM Data MCP` |
-| Server URL | `https://data.hanbom.rhee.life/mcp` |
+| Recommended server URL | `https://mcp.hanbom.rhee.life/mcp` |
+| Existing compatible URL | `https://data.hanbom.rhee.life/mcp` |
 | Transport | Streamable HTTP |
 | Authentication | None (current public, read-only service) |
 | Tools | **78** total |
 
-Follow the [ChatGPT and Claude connection guide](https://data.hanbom.rhee.life/mcp-setup)
+Follow the [ChatGPT and Claude connection guide](https://mcp.hanbom.rhee.life/mcp-setup)
 for user-facing setup. Installed clients may need to refresh tool
 discovery after adding new tools.
+
+Use the full URL ending in `/mcp` when registering a client. Opening
+either hostname's `/` in a browser displays the dashboard; a plain
+`GET /mcp` returns HTTP 405 because MCP requests use JSON-RPC POST.
+The additional hostname does not require existing clients to reconnect.
 
 New university MCP tools:
 
@@ -133,6 +144,11 @@ The production deployment uses **Cloudflare Workers Builds** connected
 to the GitHub `main` branch. It runs `npm run check` and then
 `wrangler deploy`. **No GitHub Actions are used.**
 
+Repository maintenance commits are published through the GitHub REST
+Git Data API. The `routes` array in `wrangler.jsonc` retains both
+`data.hanbom.rhee.life` and `mcp.hanbom.rhee.life` as Custom Domains for
+the same `mcp-for-hanbom` Worker. See [deployment operations](docs/DEPLOYMENT.md).
+
 Before deployment, set two secrets on the target Worker:
 
 - `NEIS_API_KEY`
@@ -163,6 +179,7 @@ From here, the intended scope is **maintenance, bug fixes, accessibility
 and security**, with further modules reviewed individually rather than
 added by default.
 
+- [Additional MCP hostname and compatible existing URL](docs/MCP_DOMAIN_ALIAS_2026-12-03.md)
 - [University integration and build-up closure](docs/UNIVERSITY_MILESTONE_2026-11-11.md)
 - [NEIS implementation log](docs/NEIS_INTEGRATION_2026-11-11.md)
 - [82-feed school RSS milestone](docs/RSS_82_IMPLEMENTATION_2026-11-11.md)

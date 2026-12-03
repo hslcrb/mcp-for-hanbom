@@ -8,6 +8,10 @@
     {
       "pattern": "data.hanbom.rhee.life",
       "custom_domain": true
+    },
+    {
+      "pattern": "mcp.hanbom.rhee.life",
+      "custom_domain": true
     }
   ],
   "secrets": {

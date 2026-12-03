@@ -1,5 +1,7 @@
 # HANBOM DATA — ChatGPT·Claude 원격 MCP 설정 페이지
 
+> **2026-12-03 현재 주소 안내:** 새 연결에 권장하는 MCP URL은 `https://mcp.hanbom.rhee.life/mcp`입니다. 기존 `https://data.hanbom.rhee.life/mcp`도 계속 지원하며, 연결 안내는 양쪽 호스트의 `/mcp-setup`에서 제공합니다. 아래 구현·배포·브라우저 검증 내용은 2026-11-11 당시 기록으로 보존합니다. [MCP 추가 도메인 개발기](MCP_DOMAIN_ALIAS_2026-12-03.md)를 참고하세요.
+
 2026-11-11 · 홈페이지에서 /mcp-setup으로 연결 · v2.2.0
 
 ## 사용자가 요청한 작업

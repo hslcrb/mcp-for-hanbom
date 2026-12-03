@@ -5,7 +5,7 @@ import {SETUP_CLIENT} from "./mcp-setup-client.mjs";
 import {THEME_BOOT,THEME_CLIENT} from "./theme-client.mjs";
 import {ThemeSwitch} from "./theme-components.mjs";
 
-export const MCP_ENDPOINT="https://data.hanbom.rhee.life/mcp";
+export const MCP_ENDPOINT="https://mcp.hanbom.rhee.life/mcp";
 export const MCP_DISPLAY_NAME="HANBOM Data MCP";
 
 /**
@@ -71,7 +71,7 @@ export function renderMcpSetupPage(){
     <div class="setup-field">
      <span class="setup-field-label" id="mcp-url-label">서버 URL</span>
      <div class="setup-field-box" aria-labelledby="mcp-url-label">
-      <span class="setup-field-value">https://data.hanbom.rhee.life/mcp</span>
+      <span class="setup-field-value">${MCP_ENDPOINT}</span>
       <button type="button" class="copy-button" data-copy-value="endpoint" aria-label="MCP 서버 URL 복사">복사</button>
      </div>
     </div>
