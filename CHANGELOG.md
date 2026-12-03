@@ -3,6 +3,13 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Warm meal poster carousel
+
+- Replaced the stacked, rasterized meal gallery with adjacent rounded DOM cards and six warm gradient palettes.
+- Added display-only allergy-marker cleanup, a main-dish heuristic, Korean weekday/day typography, optional photo with 50% shade, text fallback and accessible detail reveal.
+- Removed the duplicated details section and gallery chrome; kept original NEIS nutrition, allergy and origin data in the API and the upstream Fan Gallery source unchanged.
+- See the [development log](docs/MEAL_POSTER_CAROUSEL_2026-12-03.md).
+
 ## 2026-12-03 · Global Pretendard GOV typography
 
 - Added a single global typography component and exact GOV font stack for all four pages, controls, headings, URL labels and third-party font utilities.

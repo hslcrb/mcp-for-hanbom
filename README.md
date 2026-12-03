@@ -31,7 +31,7 @@ the Korean Council for University Education or the AI vendors.
 | 대학알리미 교육여건 | [University dashboard](https://data.hanbom.rhee.life/universities) | Six indicators, university-by-university and regional statistics (12 operations) |
 | MCP connection | [ChatGPT / Claude guide](https://mcp.hanbom.rhee.life/mcp-setup) | Public, stateless, read-only remote MCP |
 
-The web interface uses one global Pretendard GOV variable font stack (v1.3.9, dynamic subset) across all pages, native controls and meal-card artwork. See the [typography development log](docs/PRETENDARD_GOV_2026-12-03.md).
+The web interface uses one global Pretendard GOV variable font stack (v1.3.9, dynamic subset) across all pages, native controls and native meal-card text. See the [typography development log](docs/PRETENDARD_GOV_2026-12-03.md).
 
 The web interface is responsive and supports system/light/dark themes,
 accessible native buttons, reusable pill components and keyboard navigation.
@@ -40,8 +40,7 @@ accessible native buttons, reusable pill components and keyboard navigation.
 
 All four web pages now use the Next.js App Router with dynamic rendering,
 React components, and OpenNext on Cloudflare Workers. The existing REST
-and MCP handlers remain in place. NEIS meal results use sajad’s original
-21st.dev Fan Gallery through a separate data adapter.
+and MCP handlers remain in place. NEIS meal results use an unstacked, horizontally scrollable DOM poster gallery with warm gradients, optional photographs and text fallback. The original 21st.dev Fan Gallery source is retained but is no longer mounted for meals. See the [meal poster development log](docs/MEAL_POSTER_CAROUSEL_2026-12-03.md).
 
 See the [development and deployment log](docs/NEXTJS_MIGRATION_2026-12-03.md)
 for implementation details, verified build results, and interactive browser checks.

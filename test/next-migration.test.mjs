@@ -11,17 +11,19 @@ test("Next routes retain the existing protocol handler, hosts and query paramete
  }
  assert.equal(isProtocolPath("/mcp-setup"),false);
 });
-test("meal adapter preserves all dishes and calories and escapes SVG inputs",()=>{
- const item={date:"2026-12-03",meal_type:"중식",dishes:["김치 (9)","<script>alert(1)</script>","A & B"],calories:"910 Kcal"};
+test("meal poster adapter preserves source data and strips display-only allergy markers",()=>{
+ const item={date:"2026-01-19",meal_type:"중식",dishes:["클로렐라밥 (1.2.)","소갈비찜 (5.6.10.)","배추김치 (9.)","아이스망고"],calories:"910 Kcal"};
+ const before=JSON.stringify(item);
  const card=mealCard(item,0);
- assert.deepEqual(card.tags,[...item.dishes,item.calories]);assert.equal(card.label,"2026.12.03 · 중식");
- const xml=decodeURIComponent(card.src.split(",")[1]);assert.match(xml,/&lt;script&gt;/);assert.doesNotMatch(xml,/<script>/);assert.match(xml,/A &amp; B/);
- assert.notEqual(card.src,mealCard(item,1).src);
+ assert.equal(card.title,"소갈비찜");assert.equal(card.weekday,"월요일");assert.equal(card.day,"19");
+ assert.deepEqual(card.sideDishes,["클로렐라밥","배추김치","아이스망고"]);
+ assert.equal(JSON.stringify(item),before);assert.equal(card.photo,null);
+ assert.notEqual(card.palette,mealCard(item,1).palette);
 });
-test("all browser pages use dynamic App Router pages and the original gallery component",()=>{
+test("all browser pages use dynamic App Router pages and retain the original gallery component without using it for meals",()=>{
  for(const p of ["app/page.jsx","app/neis/page.jsx","app/universities/page.jsx","app/mcp-setup/page.jsx"])assert.match(readFileSync(new URL("../"+p,import.meta.url),"utf8"),/dynamic="force-dynamic"/);
  const gallery=readFileSync(new URL("../components/ui/fan-gallery.tsx",import.meta.url),"utf8");
  assert.match(gallery,/wrapDist/);assert.match(gallery,/useMotionValueEvent/);assert.match(gallery,/bg-white py-20 md:py-28/);
  const wrapper=readFileSync(new URL("../components/meal-gallery.jsx",import.meta.url),"utf8");
- assert.match(wrapper,/<FanGallery/);assert.match(wrapper,/if\(!items\?\.length\)/);
+ assert.match(wrapper,/className="meal-carousel"/);assert.doesNotMatch(wrapper,/<FanGallery/);assert.match(wrapper,/if\(!items\?\.length\)/);
 });

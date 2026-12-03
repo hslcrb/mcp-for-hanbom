@@ -6,7 +6,6 @@ import {SITE_STYLES} from "../ui/site-styles.mjs";
 import {NEIS_STYLES} from "../ui/neis-styles.mjs";
 import {UNIVERSITY_STYLES} from "../ui/university-styles.mjs";
 import {SETUP_STYLES} from "../ui/mcp-setup-styles.mjs";
-import {mealCard,loadMealFonts,renderMealCard} from "../lib/meal-gallery.mjs";
 import {createHash} from "node:crypto";
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 test("one global exact GOV font stack and versioned official font CSS",()=>{
@@ -26,18 +25,13 @@ test("original 21st.dev gallery bytes remain unchanged",()=>{
  const hash=createHash("sha1").update("blob "+buf.length+"\0").update(buf).digest("hex");
  assert.equal(hash,"53ed67198557e6f8a5bda9f09f78ae7038267b12");
 });
-test("meal card fallback and canvas share the central font token",async()=>{
- const item={date:"2026-12-03",meal_type:"중식",dishes:["김치"],calories:"910 Kcal"};
- const svg=decodeURIComponent(mealCard(item).src.split(",")[1]);
- assert.ok(svg.includes("Pretendard GOV Variable"));
- const loaded=[],fonts=[];
- const ctx={scale(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},set font(v){fonts.push(v);}};
- const doc={fonts:{async load(spec,chars){loaded.push({spec,chars});return [{status:"loaded"}];}},createElement(){return {getContext:()=>ctx,toDataURL:()=>"data:image/png;base64,AAAA"};}};
- assert.equal(await loadMealFonts([item],doc),true);
- assert.equal(loaded.length,2);assert.ok(loaded.every(x=>x.chars.includes("김")));
- const card=renderMealCard(item,0,doc);assert.match(card.src,/^data:image\/png;/);
- assert.ok(fonts.length>0&&fonts.every(x=>x.endsWith(FONT_FAMILY)));
- assert.deepEqual(card.tags,mealCard(item).tags);
- assert.equal(await loadMealFonts([item],{}),false);
- assert.equal(renderMealCard(item,0,{}).src,mealCard(item).src);
+test("meal posters inherit the global font and retain independent type styles",()=>{
+ const wrapper=read("components/meal-gallery.jsx"),css=read("app/globals.css");
+ assert.match(wrapper,/className="meal-poster-title"/);
+ assert.match(wrapper,/className="meal-poster-date"/);
+ assert.match(wrapper,/className="meal-poster-menu"/);
+ assert.doesNotMatch(wrapper,/canvas|data:image|fontFamily|FanGallery/);
+ assert.match(css,/\.meal-poster-title\{[^}]*font-weight:/);
+ assert.match(css,/\.meal-poster-date\{[^}]*font-weight:/);
+ assert.match(css,/\.meal-poster-menu ul\{[^}]*font-weight:/);
 });

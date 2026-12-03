@@ -1,42 +1,53 @@
-/**
- * Cloudflare Browser Run Playwright runner. No credentials in this file.
- * Pass the exported function's source to the /browser-rendering/script endpoint
- * as code, library=playwright, timeout=90000.
- */
+/** Cloudflare Browser Run Playwright runner. Live query and controlled fixtures. */
 export default async function verifyNeis({page}){
  const checks=[],errors=[];
- const check=(name,pass,detail)=>{checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name);};
+ const check=(name,pass,detail)=>{checks.push({name,pass:!!pass,detail});if(!pass)throw Error(name+" "+JSON.stringify(detail));};
  const wait=()=>page.locator('#neis-results[aria-busy="false"]').waitFor({timeout:20000});
  page.on("pageerror",e=>errors.push(e.message));
  await page.setViewportSize({width:1440,height:1000});
- await page.goto("https://data.hanbom.rhee.life/neis",{waitUntil:"domcontentloaded"});
+ const host="https://data.hanbom.rhee.life";
+ await page.goto(host+"/neis",{waitUntil:"domcontentloaded"});
  await page.locator('[data-neis-tab="meals"]').click();await wait();
- const fan=page.locator('.meal-fan-wrap [aria-roledescription="carousel"]');
- await fan.waitFor({timeout:20000});
- const count=await fan.locator('[data-fan-index]').count();
- check("live meal data",count>0,count);
- const label=()=>page.locator('.meal-fan-wrap section p').first().innerText();
- if(count>=2){
-  let before=await label();await page.locator('.meal-fan-wrap button[aria-label="Next"]').click();await page.waitForTimeout(1400);
-  check("next arrow",before!==await label());
-  before=await label();await fan.focus();await page.keyboard.press("ArrowLeft");await page.waitForTimeout(1400);check("keyboard",before!==await label());
-  await fan.scrollIntoViewIfNeeded();const b=await fan.boundingBox();before=await label();
-  await page.mouse.move(b.x+b.width*.6,b.y+80);await page.mouse.down();await page.mouse.move(b.x+b.width*.6-320,b.y+80,{steps:8});await page.mouse.up();await page.waitForTimeout(1400);check("pointer drag",before!==await label());
- }
- await page.locator('.meal-details details summary').first().click();check("details",await page.locator('.meal-details details[open]').count()===1);
+ const rail=page.locator(".meal-carousel"),cards=rail.locator(".meal-poster");
+ await cards.first().waitFor({timeout:20000});
+ check("live meal data",await cards.count()>0,await cards.count());
+ const pattern="**/api/neis/meals?*";
+ const photos="**/meal-smoke-*.svg";
+ await page.route(photos,route=>route.request().url().includes("fail")?route.fulfill({status:404,body:"not found"}):route.fulfill({status:200,contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="#d85d1b"/></svg>'}));
+ const item={date:"2026-01-19",meal_type:"중식",dishes:["클로렐라밥 (1.2.)","소갈비찜 (5.6.10.)","배추김치 (9.)","아이스망고"]};
+ const fixture=[item,{...item,date:"2026-01-20",photo_url:host+"/meal-smoke-ok.svg"},{...item,date:"2026-01-21",photo_url:host+"/meal-smoke-fail.svg"},...Array.from({length:5},(_,i)=>({...item,date:"2026-01-"+(22+i)}))];
+ await page.route(pattern,route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({items:fixture,count:fixture.length})}));
+ await page.locator("#neis-go").click();await wait();await cards.nth(7).waitFor();
+ check("all cards in DOM",await cards.count()===8);
+ const first=cards.nth(0),photo=cards.nth(1),failed=cards.nth(2);
+ check("text fallback",await first.getAttribute("data-photo")==="none"&&await first.locator(".meal-poster-title").innerText()==="소갈비찜"&&await first.locator(".meal-poster-date").innerText()==="월요일 19"&&await first.locator(".meal-poster-menu").innerText().then(s=>s.includes("배추김치")&&!s.includes("(9.)")));
+ await photo.locator('img').waitFor();await page.locator('.meal-poster[data-photo="loaded"]').first().waitFor({timeout:15000});
+ await page.locator('.meal-poster[data-photo="error"]').first().waitFor({timeout:15000});
+ check("50 percent image shade",await photo.locator(".meal-poster-shade").evaluate(el=>getComputedStyle(el).backgroundColor)==="rgba(0, 0, 0, 0.5)");
+ check("failed photo fallback",await failed.getAttribute("data-reveal")==="true"&&await failed.locator(".meal-poster-menu").innerText().then(s=>s.includes("배추김치")));
+ check("photo menu initially hidden",await photo.getAttribute("data-reveal")==="false");
+ await photo.locator("button").hover();check("footer hover reveals",await photo.getAttribute("data-reveal")==="true");
+ await page.locator("#neis-status").hover();check("hover exit hides",await photo.getAttribute("data-reveal")==="false");
+ await photo.locator("button").focus();await page.keyboard.press("Enter");check("keyboard reveal",await photo.getAttribute("data-reveal")==="true");
+ await page.keyboard.press("Escape");await page.locator("#neis-go").focus();
+ check("no duplicated details",await page.locator(".meal-details").count()===0);
+ const rects=await cards.evaluateAll(es=>es.map(e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width};}));
+ check("adjacent cards not overlapping",rects.every((r,i)=>!i||r.x>=rects[i-1].x+rects[i-1].w-1&&Math.abs(r.y-rects[i-1].y)<2),rects);
+ await rail.focus();await page.keyboard.press("End");await page.waitForTimeout(600);
+ check("keyboard horizontal scroll",await rail.evaluate(e=>e.scrollLeft>0));await page.keyboard.press("Home");await page.waitForTimeout(600);
  const dims=()=>page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
  let size=await dims();check("desktop overflow",size.document<=size.viewport+1,size);
- await page.setViewportSize({width:390,height:844});await page.waitForTimeout(500);
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(300);
  size=await dims();check("mobile overflow",size.document<=size.viewport+1,size);
  await page.locator('[data-theme-choice="dark"]').click();check("dark theme",await page.locator("html").getAttribute("data-theme")==="dark");
  await page.reload({waitUntil:"domcontentloaded"});await page.locator('[data-theme-choice="dark"][aria-pressed="true"]').waitFor({timeout:10000});check("theme persistence",await page.locator("html").getAttribute("data-theme")==="dark");
- await page.goto("https://mcp.hanbom.rhee.life/neis",{waitUntil:"domcontentloaded"});await page.locator('[data-neis-tab="meals"]').click();await wait();await fan.waitFor({timeout:20000});
+ await page.unroute(pattern);await page.unroute(photos);
+ await page.goto("https://mcp.hanbom.rhee.life/neis",{waitUntil:"domcontentloaded"});await page.locator('[data-neis-tab="meals"]').click();await wait();await cards.first().waitFor({timeout:20000});
  await page.locator('#neis-range').selectOption("day");await page.locator('#neis-go').click();await wait();
  check("live day results",await page.locator('#neis-status').innerText().then(s=>s.includes("출처")));
- const pattern="**/api/neis/meals?*";
  await page.route(pattern,route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({items:[],count:0})}));
- try{await page.locator('#neis-go').click();await wait();await page.locator('#neis-results .neis-empty').waitFor();check("empty fixture",await fan.count()===0);}finally{await page.unroute(pattern);}
- await page.locator('[data-neis-tab="school"]').click();await wait();check("school tab",await page.locator('#neis-results').innerText().then(s=>s.includes("한봄고등학교"))&&await fan.count()===0);
+ try{await page.locator('#neis-go').click();await wait();await page.locator('#neis-results .neis-empty').waitFor();check("empty fixture",await rail.count()===0);}finally{await page.unroute(pattern);}
+ await page.locator('[data-neis-tab="school"]').click();await wait();check("school tab",await page.locator('#neis-results').innerText().then(s=>s.includes("한봄고등학교"))&&await rail.count()===0);
  check("browser JS exceptions",errors.length===0,errors);
  return {checks,errors};
 }
