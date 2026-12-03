@@ -71,3 +71,20 @@ ChatGPT에 연결된 HANBOM Data MCP 플러그인에서 실제 도구를 직접 
 ## 7. 후속 배포
 
 전파 재시도 및 재현 가능한 브라우저 검사 추가 커밋의 빌드/운영 결과를 후속 실측에 기록한다.
+
+
+### 최종 운영 검증 및 배포 기록
+
+- 완료 시각: 2026-12-03 20:52:07 KST
+- 구현 커밋: `d4e4384c824568b749b829a651eb3518da6a55b1`
+- 전파 지연 대응 및 브라우저 검증 스크립트 커밋: `aa97f180fde1a88871bc68dca7f72d0358c4e45c`
+- 최종 Cloudflare Workers Builds ID: `1760b35e-2f54-445c-a877-8fca797fee99` — success
+- 운영 Worker version: `a5bab087-fbb1-419a-a332-af5baff65442` — 트래픽 100%
+- 테스트: 105/105, npm audit 0건, 기존 lockfile 검증 통과
+- 배포 후 HTTP·MCP 검사: 24/24, 실패 0건, 필수 Secret 경고 미발생
+- 실제 브라우저: 두 호스트 8페이지, 검사된 450개 UI 요소 폰트 스택 일치, 급식 이미지 5개 생성 및 로드 성공
+- 기존 급식 갤러리 Playwright 회귀 검사: 13/13, JS pageerror 0건, 1440px·390px 가로 넘침 없음
+- Fan Gallery 원본 Git blob: `53ed67198557e6f8a5bda9f09f78ae7038267b12` — 변경 없음
+- 최종 배포 직후 HANBOM Data MCP 플러그인 재호출: 공지 55건, partial=false, complete=true, failed_feeds=[], fetched_at=2026-12-03T11:52:29.763Z.
+
+원격 MCP 78개 도구 목록과 초기화, 연결된 플러그인의 3개 도구를 검증했다. 78개 개별 실데이터 전수 호출은 이번 작업에 포함하지 않았다. 외부 CDN 장애 때는 지정한 시스템 폰트 fallback이 사용된다. 최초 배포 후 검사에서는 새 마커가 아직 나타나지 않은 3개 경로가 실패했으며, 후속 커밋과 최종 배포에서 24개 전체 검사가 성공했다. 문서 기록은 별도 GitHub REST 커밋으로 남긴다.
