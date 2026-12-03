@@ -42,7 +42,11 @@ and MCP handlers remain in place. NEIS meal results use sajad’s original
 21st.dev Fan Gallery through a separate data adapter.
 
 See the [development and deployment log](docs/NEXTJS_MIGRATION_2026-12-03.md)
-for implementation details, verified build results, and remaining browser checks.
+for implementation details, verified build results, and interactive browser checks.
+
+Reproducible installs use Node 24.22.1, npm 10.9.2 and the committed
+npm lockfile. Production deployments run a dependency-security gate and
+both-domain HTTP/MCP smoke checks. See [deployment](docs/DEPLOYMENT.md).
 
 ### New: University education conditions
 

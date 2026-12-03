@@ -1,6 +1,6 @@
 # 2026-12-03 개발기 | HTML에서 Next.js로, 한봄 데이터의 웹 구조 전환
 
-> 상태: 구현 및 프로덕션 배포 성공. 자동 테스트 102/102 통과. 실제 브라우저 조작과 배포 후 전체 API 실데이터 검증은 미완료.
+> 상태: 구현·운영 배포 및 대표 API·브라우저 실조작 검증 완료. 의존성 재현성·Secret 경고·보안 감사 보수 내역은 11절 참조. 대학알리미 전체 실데이터 및 모든 78개 MCP 호출은 미실행.
 > 구현 커밋: [`d77706cd322e4eca43e6453d75eff2a1414cf68c`](https://github.com/hslcrb/mcp-for-hanbom/commit/d77706cd322e4eca43e6453d75eff2a1414cf68c)
 
 ## 1. 개발의 출발점
@@ -122,10 +122,10 @@ OpenNext 배포 로그에는 Worker 업로드 크기 5593.65 KiB, gzip 1196.14 K
 - [x] Fan Gallery 원본 일치 검증
 - [x] 기존·신규 Node 테스트 통과
 - [x] Cloudflare 빌드 및 프로덕션 배포 성공
-- [ ] 두 도메인의 배포 후 웹·REST·MCP 실응답 스모크 테스트
-- [ ] 급식 조회 기간 변경, 빈 결과, 상세 정보 열기, 드래그 및 키보드 조작
-- [ ] 모바일·데스크톱 화면에서 갤러리 배치 및 테마 대비 확인
-- [ ] lockfile 도입 및 재현 가능한 설치 확인
+- [x] 두 도메인의 배포 후 웹·REST·MCP 대표 실응답 스모크 테스트 (24/24, 11.2절)
+- [x] 급식 조회 기간 변경, 빈 결과 fixture, 상세 정보 열기, 드래그 및 키보드 조작 (11.2~11.3절)
+- [x] 모바일·데스크톱 가로 넘침, 갤러리 조작 및 테마 저장 확인 (정밀 색상 대비 측정은 별도)
+- [x] lockfile 도입 및 npm clean-install 확인 (11.1~11.2절)
 
 ## 9. 롤백
 
@@ -198,3 +198,21 @@ npm 감사의 7개 항목은 두 실제 advisory와 그 종속 관계로 집계�
 npm이 제시한 강제 변경은 OpenNext Cloudflare 0.2.1 및 Wrangler 3.107.3으로의 큰 버전 하향이므로 사용하지 않는다. 대신 해당 상위 패키지에 한정한 npm overrides로 두 보안 패치 버전을 지정하는 후보를 임시 디렉터리에서 생성한다. 감사가 0건일 때만 후보 lockfile을 회수하여 검증 후 실제 manifest와 lockfile에 함께 반영한다. 실행 결과가 확인되기 전에는 취약점 해결로 표시하지 않는다.
 
 추가 브라우저 검증: 두 번째 MCP 호스트의 390px 뷰포트에서 실데이터 주간 5건 → 선택 날짜 1건 전환, 가로 넘침 없음, 학교정보 탭으로 이동 시 갤러리 제거 확인. 별도 Playwright 네트워크 fixture(실데이터로 오인하지 않도록 명시)로 빈 급식 결과에서 빈 상태가 나타나고 갤러리가 마운트되지 않음을 확인했다. 브라우저 pageerror 0건.
+
+### 11.4 보안 패치 lockfile 확정
+
+후보 생성 빌드 `7749df05-c864-455a-bb04-9a4f78e6c015`에서 npm 감사 7 → 0건을 확인했다. npm이 생성한 후보 lockfile의 110개 로그 조각을 복원하고 SHA-256을 대조했다. 이전 lockfile과 비교한 결과 packages 항목에서 바뀐 것은 terser와 ws 두 개뿐이다.
+
+- 보안 패치 lockfile blob: `4054066508deb8d916c6e0a027c31c061562f963`
+- SHA-256: `c05248cba534b84ec447abbef60d7c0feb7933fda27c55680107c763e5ab24d7`
+- 247,476 bytes / 472개 항목
+- @node-minify/terser 하위 terser 5.51.3, miniflare 하위 ws 8.23.0
+- Next.js, OpenNext, Wrangler 버전 유지; 강제 하향 및 major 업그레이드 없음
+
+후보 검증을 위한 임시 스크립트를 삭제했다. package.json의 overrides와 lockfile을 같은 커밋에서 반영하고, verify-lock에서 해당 버전을 추가 검증한다. 앞으로 npm run deploy는 npm audit JSON의 moderate/high/critical 항목이 존재하거나 감사 자체가 실패하면 배포 전에 중단된다. npm 버전은 packageManager에 10.9.2로 고정했다.
+
+Cloudflare SDK 4.5.0 → formdata-node 4.4.1 → node-domexception 1.0.0의 upstream deprecated 경고는 별개의 유지보수 사안이다. 해당 패키지는 이번 npm audit에서 취약점으로 집계되지 않았으며, 경고만 숨기기 위해 검증되지 않은 major 교체는 하지 않는다. 상위 SDK의 공식 전환이 나오면 다시 검토한다.
+
+브라우저 회귀 검증을 재현할 수 있도록 scripts/browser-neis-smoke.mjs에 Browser Run Playwright 시나리오를 추가했다. 실제 급식 데이터 및 명시적인 빈 응답 fixture를 구분한다. 방학 기간 주간 데이터가 비어 있으면 실데이터 조작 검증을 수업일에 다시 수행해야 한다. Fan Gallery 원본 blob은 최초와 동일함을 재확인했다.
+
+최종 보안 패치 커밋의 npm clean-install, 배포 전 감사 게이트 및 운영 실응답은 다음 실측 기록에서 확인한다.

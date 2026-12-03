@@ -44,9 +44,10 @@ Cloudflare Build token은 Cloudflare 계정의 Workers Builds에만 저장하고
 ## 의존성 및 Secret 관리
 
 - `package-lock.json`을 커밋하여 `npm ci`로 정확한 의존성을 설치한다. `npm run ci:check`는 clean install과 검증을 묶어 실행한다. `npm run check`는 lockfile v3와 manifest 일치, public npm registry, integrity를 검사한다.
-- Node 버전은 `.node-version` 및 Workers Builds 환경 설정에서 24.22.1로 맞춘다.
+- Node 버전은 `.node-version` 및 Workers Builds 환경 설정에서 24.22.1로 맞추며 `packageManager`는 npm@10.9.2로 고정한다.
 - 운영 Secret은 Cloudflare Worker에만 설정한다. 빌드 환경에 NEIS 또는 대학알리미 키를 복제하지 않는다. `wrangler.jsonc`의 `secrets.required`를 유지하여 배포 시 검증한다.
 - 모든 웹 페이지가 동적이고 OpenNext cache 바인딩을 사용하지 않는 현재 구성은 `scripts/deploy-worker.mjs`에서 OpenNext 빌드 후 Wrangler로 직접 배포한다. 새 cache 바인딩을 도입하는 경우 스크립트가 배포를 거부하므로 OpenNext 캐시 준비를 다시 검토한다.
+- `npm run audit:check`는 배포 전에 실행되어 npm 보안 감사에서 moderate 이상 취약점 또는 감사 실패가 발생하면 배포를 차단한다. 현재 하위 의존성 overrides의 사유는 [개발기](NEXTJS_MIGRATION_2026-12-03.md)에 기록한다.
 - `npm run verify:live`는 두 운영 호스트의 SSR, Next 정적 파일, API 연결 상태 및 대표 데이터, MCP 초기화와 78개 도구 목록을 점검한다. `npm run deploy` 후 자동 실행하며 실패를 성공으로 처리하지 않는다.
 
 ## 실제 배포 시 주의사항

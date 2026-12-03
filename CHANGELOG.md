@@ -3,6 +3,14 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-03 · Build reproducibility, operational checks and security hardening
+
+- Committed npm lockfile v3 and pinned Node/npm toolchain; restored build and dependency caching.
+- Eliminated local-secret warnings without copying runtime secrets into the build environment; retained required-secret checks.
+- Added both-host post-deploy HTTP/MCP checks and verified interactive NEIS gallery, responsive widths, query switching and theme persistence.
+- Patched terser and ws through scoped overrides after npm audit reported seven linked vulnerability entries; candidate audit reported zero. Added a production security gate.
+- See the [development log](docs/NEXTJS_MIGRATION_2026-12-03.md) for measurements and remaining upstream limits.
+
 ## 2026-12-03 · Dynamic Next.js web migration
 
 - Migrated all four web pages to the Next.js App Router with dynamic SSR and React state.
