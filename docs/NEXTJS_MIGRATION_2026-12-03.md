@@ -142,3 +142,11 @@ OpenNext 배포 로그에는 Worker 업로드 크기 5593.65 KiB, gzip 1196.14 K
 - [OpenNext Cloudflare 시작 가이드](https://opennext.js.org/cloudflare/get-started)
 - [배포 운영 문서](DEPLOYMENT.md)
 - [이전 MCP 도메인 개발기](MCP_DOMAIN_ALIAS_2026-12-03.md)
+
+## 11. 기술 부채 해소 작업 (후속)
+
+- 빌드 환경의 로컬 Secret 경고를 운영 키 복제 없이 해결하기 위해 동적 페이지 전용 Wrangler 배포 경로를 도입한다. `secrets.required`는 유지하며 캐시 바인딩이 추가되면 배포 스크립트가 중단되어 재검토를 요구한다.
+- npm 레지스트리 접근이 가능한 Workers Builds에서 npm 자체의 lockfile 생성 기능으로 최초 lockfile을 생성하고, 공개 패키지 메타데이터만 회수한다. 부트스트랩 스크립트는 회수 직후 제거한다.
+- 배포 후 두 호스트에서 Next.js SSR/정적 스크립트, Secret 설정 상태, 대표 NEIS/RSS 실데이터, MCP 초기화/도구 목록을 검사하는 재현 가능한 스모크 테스트를 추가한다.
+- 테마 초기화 경합과 NEIS 조회 전환 시 이전 응답 표시 문제를 보완한다. Fan Gallery 원본 TSX는 변경하지 않는다.
+- 이 단계의 실제 빌드 및 실응답 검증 결과는 후속 커밋에 추가한다.

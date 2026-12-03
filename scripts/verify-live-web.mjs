@@ -1,0 +1,38 @@
+// No API credentials or upstream payloads are written to the logs.
+import assert from "node:assert/strict";
+const hosts=["https://data.hanbom.rhee.life","https://mcp.hanbom.rhee.life"];
+const date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const routes=[["/","한봄고 홈페이지 공지사항 MCP"],["/neis","한봄고 나이스 데이터"],["/universities","대학알리미 교육여건"],["/mcp-setup","HANBOM Data MCP"]];
+async function request(url,init={}){
+ const r=await fetch(url,{...init,redirect:"error",signal:AbortSignal.timeout(25000),headers:{...init.headers,"cache-control":"no-cache"}});
+ assert.equal(r.status,200,"HTTP "+r.status+" "+new URL(url).pathname);return r;
+}
+async function json(base,path){return(await request(base+path)).json();}
+let seq=0;
+async function rpc(base,method,params){
+ const r=await request(base+"/mcp",{method:"POST",headers:{"content-type":"application/json",accept:"application/json, text/event-stream"},body:JSON.stringify({jsonrpc:"2.0",id:++seq,method,params})});
+ const raw=await r.text(),payload=JSON.parse(raw.startsWith("event:")||raw.startsWith("data:")?raw.split("\n").find(s=>s.startsWith("data:")).slice(5):raw);
+ assert.ok(!payload.error,"MCP "+method);return payload.result;
+}
+let failures=0;
+async function check(host,label,fn){try{const result=await fn();console.log("LIVE_PASS",new URL(host).hostname,label,result??"");}catch(e){failures++;console.error("LIVE_FAIL",new URL(host).hostname,label,String(e.message).slice(0,160));}}
+for(const base of hosts){
+ for(const [path,heading] of routes)await check(base,"SSR "+path,async()=>{
+  const r=await request(base+path),html=await r.text();
+  assert.ok(html.includes(heading));assert.ok(html.includes("/_next/static/"),"Next.js scripts missing");
+  const asset=html.match(/<script[^>]+src="([^"]*\/_next\/static\/[^"]+\.js)"/)?.[1];
+  assert.ok(asset,"Next.js script reference missing");
+  const js=await request(new URL(asset,base).href);
+  assert.match(js.headers.get("content-type")||"",/javascript/);
+ });
+ await check(base,"health",async()=>assert.equal((await json(base,"/health")).status,"ok"));
+ await check(base,"catalog",async()=>{const d=await json(base,"/api/catalog");assert.equal(d.source_count,82);assert.equal(d.menu_count,23);});
+ await check(base,"NEIS Secret",async()=>assert.equal((await json(base,"/api/neis/status")).key_configured,true));
+ await check(base,"University Secret",async()=>assert.equal((await json(base,"/api/university/status")).key_configured,true));
+ await check(base,"NEIS meals",async()=>{const d=await json(base,"/api/neis/meals?date="+date);assert.ok(Array.isArray(d.items));return "count="+d.items.length;});
+ await check(base,"RSS notice",async()=>{const d=await json(base,"/api/feed?category=notice&limit=1");assert.ok(Array.isArray(d.items));return "count="+d.items.length;});
+ await check(base,"MCP initialize",async()=>{const d=await rpc(base,"initialize",{protocolVersion:"2025-11-25",capabilities:{},clientInfo:{name:"hanbom-postdeploy",version:"1"}});assert.equal(d.serverInfo.name,"hanbom-rss-mcp");});
+ await check(base,"MCP tools/list",async()=>{const d=await rpc(base,"tools/list",{});assert.equal(d.tools.length,78);assert.equal(new Set(d.tools.map(t=>t.name)).size,78);});
+}
+console.log("LIVE_SUMMARY "+JSON.stringify({checks:hosts.length*(routes.length+8),failures}));
+if(failures)process.exitCode=1;
