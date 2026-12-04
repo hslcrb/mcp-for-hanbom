@@ -23,7 +23,7 @@ export default function DevelopmentPage(){
   <a className="journal-skip" href="#journal-text">개발기 본문으로 바로 가기</a>
   <header className="journal-header" id="journal-navigation">
    <Link href="/" className="journal-wordmark" aria-label="한봄 데이터 첫 화면으로">hanbom<span>.</span></Link>
-   <nav aria-label="개발기 메뉴"><Link href="/neis">나이스 교육정보</Link><a href="#journal-contents">목차</a></nav>
+   <nav aria-label="개발기 메뉴"><Link href="/neis">나이스 교육정보</Link><a href="#journal-contents">목차</a><Link href="/development/integrated-history">통합 개발기</Link></nav>
    <ThemeSwitch/>
   </header>
   <main className="journal-layout" id="development-journal">
