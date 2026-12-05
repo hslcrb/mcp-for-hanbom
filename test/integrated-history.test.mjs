@@ -17,7 +17,7 @@ test("all locales and immutable evidence",()=>{
 test("reject missing language, duplicate section, broken reference, unsafe URL and raw HTML",()=>{
  for(const invalid of [
   md.replace("# ja","# fr"),
-  md.replace("## S02 —","## S01 —"),
+  md.replace("## S02 ·","## S01 ·"),
   md.replace("[E01]","[E99]"),
   md.replace("https://github.com/","javascript:"),
   md.replace("# ko","# ko\n<script>alert(1)</script>"),
