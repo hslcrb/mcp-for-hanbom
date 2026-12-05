@@ -1,6 +1,7 @@
 import {mkdir,writeFile,copyFile,realpath} from "node:fs/promises";
 import {resolve,dirname,relative,isAbsolute} from "node:path";
 import {fileURLToPath} from "node:url";
+import {generateIntegratedHistory} from "./generate-integrated-history.mjs";
 import {readDevelopmentJournal} from "../lib/development-journal.mjs";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const journal=readDevelopmentJournal(root);
@@ -18,3 +19,5 @@ const out=resolve(root,"generated/development-journal.json");
 await mkdir(dirname(out),{recursive:true});
 await writeFile(out,JSON.stringify(journal)+"\n","utf8");
 console.log("JOURNAL_PREPARED entries="+journal.entries.length+" groups="+journal.groups.length+" images="+journal.assets.length+" sha256="+journal.sourceSha256);
+
+await generateIntegratedHistory(root);

@@ -17,3 +17,6 @@ hanbom-mcp-live-audit.json
 # Build-derived journal data and copied public evidence
 /generated/development-journal.json
 /public/development-assets/
+
+/generated/integrated-history.tsx
+/generated/integrated-history.tsx.tmp
