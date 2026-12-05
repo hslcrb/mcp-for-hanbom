@@ -32,7 +32,7 @@ export function parseHistory(md){
    evidence[m[1]]=m[2];continue;
   }
   if(!locales.includes(language))fail("missing locale at line "+(i+1));
-  const heading=/^## (S\d{2}) — (.+)$/.exec(line);
+  const heading=/^## (S\d{2}) · (.+)$/.exec(line);
   if(heading){
    if(translations[language].some(s=>s.id===heading[1]))fail("duplicate section "+heading[1]);
    section={id:heading[1],title:heading[2],paragraphs:[]};translations[language].push(section);continue;
@@ -69,7 +69,7 @@ export function renderTsx(md){
   " return <>",
   '  <nav aria-label="Languages"><ul>{(Object.keys(labels) as (keyof typeof labels)[]).map(l=><li key={l}><a href={"#history-"+l} lang={l}>{labels[l]}</a></li>)}</ul></nav>',
   '  {(Object.keys(labels) as (keyof typeof labels)[]).map(l=><section key={l} id={"history-"+l} lang={l} aria-labelledby={"heading-"+l}><h2 id={"heading-"+l}>{labels[l]}</h2>{data.translations[l].map(s=><section key={s.id} aria-labelledby={l+"-"+s.id}><h3 id={l+"-"+s.id}>{s.title}</h3>{s.paragraphs.map((p,i)=><p key={i}>{p}</p>)}</section>)}</section>)}',
-  '  <section aria-labelledby="history-evidence"><h2 id="history-evidence">근거 / Evidence / 根拠</h2><ul>{Object.entries(data.evidence).map(([id,url])=><li key={id}><a href={url}>{id} — {url.split("/").at(-1)}</a></li>)}</ul></section>',
+  '  <section aria-labelledby="history-evidence"><h2 id="history-evidence">근거 / Evidence / 根拠</h2><ul>{Object.entries(data.evidence).map(([id,url])=><li key={id}><a href={url}>{id} · {url.split("/").at(-1)}</a></li>)}</ul></section>',
   " </>;",
   "}",
   ""

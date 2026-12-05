@@ -153,6 +153,8 @@ npm run dev
 
 Windows PowerShell: `Copy-Item .dev.vars.example .dev.vars`.
 
+The generated journal JSON and integrated-history TSX are intentionally excluded from Git. After cloning and installing dependencies, run `npm run prepare:journal` before standalone TypeScript checks or opening the project for type checking in an IDE. `npm run dev` and `npm run build` automatically run this preparation through `predev` and `prebuild` respectively. Do not commit the generated files.
+
 The local credentials file is ignored by Git. Do not copy another
 person's key; obtain developer keys directly from the relevant
 official API portals.
