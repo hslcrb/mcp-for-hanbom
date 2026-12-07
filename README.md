@@ -1,6 +1,6 @@
 # HANBOM DATA
 
-[개발기 전문](https://data.hanbom.rhee.life/development) · [Markdown 작성 및 빌드 가이드](docs/DEVELOPMENT_JOURNAL_2026-12-03.md)
+[개발기 전문](https://data.hanbom.rhee.life/development) · [Markdown 작성 및 빌드 가이드](docs/DEVELOPMENT_JOURNAL_2026-12-03.md) · [한국어·English·日本語 통합 개발기](docs/integrated-history/p08.md)
 
 날짜 접미사가 있는 공개 개발기 `docs/*_YYYY-MM-DD.md`는 빌드 시 자동으로 수집되어 /development의 목차와 본문을 구성합니다. 문서와 생성 결과를 따로 유지하지 않습니다.
 
@@ -127,13 +127,13 @@ and the original provider operation names.
 
 ## Architecture
 
-`worker.mjs` is the Cloudflare Workers entrypoint and stateless MCP router.
+`worker-next.mjs` is the configured Cloudflare Workers entrypoint. It dispatches between the Next.js/OpenNext web application and the REST/MCP handlers in `worker.mjs`.
 The implementation is separated into:
 
 - `catalog.mjs` and `config/rss-catalog-82.json` — 82 school RSS sources.
 - `neis.mjs` — school-level NEIS Open Data proxy.
 - `university.mjs` — university data proxy, 12 fixed operations, XML/JSON parsing.
-- `ui/` — browser pages, responsive CSS, theme and pill components.
+- `app/` and `components/` — Next.js pages and React UI; `ui/` retains the earlier UI modules.
 - `test/` — synthetic credentials and regression tests.
 - `docs/` — API docs, architecture, milestones and original source catalogs.
 
@@ -141,10 +141,10 @@ See [Architecture](docs/ARCHITECTURE.md).
 
 ### Run locally
 
-Requires Node.js 20 or newer and npm.
+Requires Node.js 24.x and npm 10.9.2. Use Node 24.22.1 from `.node-version` for the recorded reproducible environment; `package.json` permits `>=24.0.0 <25`.
 
 ```sh
-npm install
+npm ci
 cp .dev.vars.example .dev.vars
 # Replace placeholder values in .dev.vars with your own development keys.
 npm run check
@@ -162,8 +162,7 @@ official API portals.
 ### Deploy
 
 The production deployment uses **Cloudflare Workers Builds** connected
-to the GitHub `main` branch. It runs `npm run check` and then
-`wrangler deploy`. **No GitHub Actions are used.**
+to the GitHub `main` branch. Its documented build command is `npm run check`, followed by `npm run deploy`. That deployment script runs the security gate, OpenNext build, Worker deployment and live verification. **No GitHub Actions are used.**
 
 Repository maintenance commits are published through the GitHub REST
 Git Data API. The `routes` array in `wrangler.jsonc` retains both

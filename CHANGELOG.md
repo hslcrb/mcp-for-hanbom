@@ -3,6 +3,12 @@
 All notable changes to HANBOM DATA are documented here. The latest
 release is a **feature build-up milestone**, not an end to maintenance.
 
+## 2026-12-07 · README setup and current Worker routing
+
+- Align local setup with the Node 24.x/npm 10.9.2 manifest and committed lockfile.
+- Identify worker-next.mjs and the documented npm run deploy pipeline; link the existing integrated history.
+- See [review and verification record](docs/README_REVIEW_2026-12-07.md). No product route or deployment configuration changes.
+
 ## 2026-12-03 · Durable public-data snapshots and monthly NEIS caching
 
 - Store normalized meal and calendar snapshots by calendar month in a dedicated Workers KV namespace with local edge caching and automatic stale revalidation.
